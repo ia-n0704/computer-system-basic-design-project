@@ -8,6 +8,11 @@
 // Method: GCC-PHAT on pairs (A,B) (A,C) (B,C) -> fractional-lag correlation
 //         -> SRP scan over 360 deg (1 deg steps).
 //
+// Pre-filter: 2nd-order high-pass (biquad, ~150 Hz) per channel. Level bars, noise floor
+//   and GCC-PHAT all use the filtered signal (A/B carry large <200 Hz energy, sd_sweep 2026-12-02).
+// I2S0 (A/B) uses bit_shift = false; I2S1 (C) keeps true. See micsBegin().
+// Clip watch: share of |raw>>8| >= 8,000,000 per channel; "!! clip A 2.3%" when > 1 %.
+//
 // Memory: all large buffers are static globals (loop task stack is only 8 KB).
 // Overflow: I2S on_recv_q_ovf callback counts dropped DMA buffers; printed in stats.
 #include "driver/i2s_std.h"
@@ -51,8 +56,13 @@
 // ---------------- serial level bars ----------------
 #define BAR_MS      100        // one line per 100 ms
 #define BAR_LEN     20         // chars per mic
-#define BAR_MIN_DB  -55.0f     // empty bar (quiet room ~ -45)
+#define BAR_MIN_DB  -55.0f     // empty bar (quiet room ~ -45 before the HPF; recheck with HPF)
 #define BAR_MAX_DB  -15.0f     // full bar (2 dB per char)
+
+// ---------------- pre-filter / clip watch ----------------
+#define HPF_FC      150.0f     // Hz, 2nd-order Butterworth high-pass (Q = 0.7071)
+#define CLIP_LEVEL  8000000    // |raw>>8| at or above this counts as clipped (FS = 8388608)
+#define CLIP_PCT    1.0f       // warn when clipped share in a bar period exceeds this
 
 i2s_chan_handle_t rx0, rx1;
 static int32_t buf0[HOP * 2];  // A,B interleaved
@@ -78,6 +88,12 @@ static uint32_t procMaxUs = 0, frames = 0, hits = 0;
 static int ledAngle = -1;
 static uint32_t lastBar = 0, lastResyncs = 0;
 static double sq[3]; static uint32_t zc[3], resyncs = 0, lastOvf0 = 0, lastOvf1 = 0;
+static uint32_t clipN[3];
+
+// biquad high-pass, direct form I (robust in float with poles near z = 1)
+struct Biquad { float x1, x2, y1, y2; bool primed; };
+static Biquad hpf[3];
+static float hb0, hb1, hb2, ha1, ha2;
 
 Adafruit_NeoPixel strip(NUM_LED, PIN_LED, NEO_GRB + NEO_KHZ800);
 
@@ -101,6 +117,7 @@ static i2s_std_config_t makeCfg(int bclk, int ws, int din, i2s_std_slot_mask_t m
 
 // WS line is loaded (3 mics + long wires): at weak drive GPIO11 stops toggling and all
 // mics output 0 (mic_watch, 2026-12-02). Max drive keeps it alive. Re-apply after resync.
+// SCK drive CAP0..CAP3 made no difference to the data (sd_sweep, 2026-12-02); keep CAP3.
 static void micsDrive() {
   gpio_set_drive_capability((gpio_num_t)PIN_BCLK, GPIO_DRIVE_CAP_3);
   gpio_set_drive_capability((gpio_num_t)PIN_WS, GPIO_DRIVE_CAP_3);
@@ -121,6 +138,11 @@ static void micsBegin() {
   cc0.dma_frame_num = HOP; cc0.dma_desc_num = DMA_DESC;
   ESP_ERROR_CHECK(i2s_new_channel(&cc0, NULL, &rx0));
   i2s_std_config_t s0 = makeCfg(PIN_BCLK, PIN_WS, PIN_SD0, I2S_STD_SLOT_BOTH, I2S_SLOT_MODE_STEREO);
+  // I2S0 only: no 1-bit Philips delay. With bit_shift = true, A's bit0 matched the next
+  // B sample's bit31 in 94-100 % of samples (A/B words captured 1 bit off). With false it is
+  // ~50 % (unrelated) and the low 8 bits are 0 in 0 % -> correctly aligned (sd_sweep, 2026-12-02).
+  // I2S1 (slave, C) stays at the Philips default bit_shift = true.
+  s0.slot_cfg.bit_shift = false;
   ESP_ERROR_CHECK(i2s_channel_init_std_mode(rx0, &s0));
   ESP_ERROR_CHECK(i2s_channel_register_event_callback(rx0, &cb0, NULL));
 
@@ -128,6 +150,32 @@ static void micsBegin() {
   ESP_ERROR_CHECK(i2s_channel_enable(rx0));
 
   micsDrive();
+}
+
+// ---------------- high-pass pre-filter ----------------
+// RBJ cookbook HPF, Q = 1/sqrt(2) (Butterworth)
+static void hpfInit() {
+  float w0 = 2.0f * (float)M_PI * HPF_FC / FS;
+  float cw = cosf(w0), al = sinf(w0) / (2.0f * 0.70710678f);
+  float a0 = 1.0f + al;
+  hb0 = (1.0f + cw) / 2.0f / a0;
+  hb1 = -(1.0f + cw) / a0;
+  hb2 = hb0;
+  ha1 = -2.0f * cw / a0;
+  ha2 = (1.0f - al) / a0;
+  memset(hpf, 0, sizeof(hpf));
+}
+
+static void hpfReset() { for (int m = 0; m < 3; m++) hpf[m].primed = false; }
+
+static inline float hpfRun(Biquad &f, float x) {
+  if (!f.primed) {                             // start from DC steady state (output 0): no step transient
+    f.x1 = f.x2 = x; f.y1 = f.y2 = 0.0f; f.primed = true;
+  }
+  float y = hb0 * x + hb1 * f.x1 + hb2 * f.x2 - ha1 * f.y1 - ha2 * f.y2;
+  f.x2 = f.x1; f.x1 = x;
+  f.y2 = f.y1; f.y1 = y;
+  return y;
 }
 
 // overflow on either side shifts C vs A/B -> restart both so they stay aligned
@@ -138,6 +186,7 @@ static void micsResync() {
   i2s_channel_enable(rx0);
   micsDrive();
   memset(win, 0, sizeof(win));
+  hpfReset();
   resyncs++;
 }
 
@@ -275,6 +324,7 @@ void setup() {
 
   fftInit();
   geomInit();
+  hpfInit();
   rgbLedWrite(48, 0, 0, 0);                    // SuperMini onboard RGB LED (GPIO48) off
   if (USE_LED) { strip.begin(); ledShow(-1); }
   else pinMode(PIN_LED, INPUT);                // high-Z: don't back-power the strip through DIN
@@ -282,9 +332,9 @@ void setup() {
 
   for (int i = 0; i < 8; i++) micsRead();      // drop ~128 ms startup zeros
   ovf0 = ovf1 = 0;
-  Serial.printf("[mic3_doa] R=%.2fcm  max lag=%.2f smp  band %d-%d (bins %d-%d)  free heap %u\n",
+  Serial.printf("[mic3_doa] R=%.2fcm  max lag=%.2f smp  band %d-%d (bins %d-%d)  HPF %d Hz  free heap %u\n",
                 RADIUS * 100, 2 * RADIUS * sinf((float)M_PI / 3) * FS / SOUND_C,
-                (int)F_LO, (int)F_HI, k0, k1, (unsigned)ESP.getFreeHeap());
+                (int)F_LO, (int)F_HI, k0, k1, (int)HPF_FC, (unsigned)ESP.getFreeHeap());
   Serial.println("[mic3_doa] angle: 0=Mic A, 120=Mic B, 240=Mic C");
 }
 
@@ -299,9 +349,13 @@ void loop() {
   memmove(&win[2][0], &win[2][n], (NFFT - n) * sizeof(float));
   float e = 0;
   for (int i = 0; i < n; i++) {
-    float a = (buf0[2 * i] >> 8) / 8388608.0f;
-    float b = (buf0[2 * i + 1] >> 8) / 8388608.0f;
-    float c = (buf1[i] >> 8) / 8388608.0f;
+    int32_t s[3] = { buf0[2 * i] >> 8, buf0[2 * i + 1] >> 8, buf1[i] >> 8 };
+    for (int m = 0; m < 3; m++)                // clip watch on the raw (unfiltered) value
+      if (s[m] >= CLIP_LEVEL || s[m] <= -CLIP_LEVEL) clipN[m]++;
+    // everything below (window -> GCC-PHAT, energy -> noise floor, level bars) is high-passed
+    float a = hpfRun(hpf[0], s[0] / 8388608.0f);
+    float b = hpfRun(hpf[1], s[1] / 8388608.0f);
+    float c = hpfRun(hpf[2], s[2] / 8388608.0f);
     win[0][NFFT - n + i] = a; win[1][NFFT - n + i] = b; win[2][NFFT - n + i] = c;
     e += a * a + b * b + c * c;
     sq[0] += a * a; sq[1] += b * b; sq[2] += c * c;
@@ -364,7 +418,12 @@ void loop() {
       Serial.println("!! mic data mostly 0");
       if (++zeroBars >= 5) { zeroBars = 0; micsResync(); }   // 0.5 s dead -> restart I2S
     } else zeroBars = 0;
+    for (int m = 0; m < 3; m++) {
+      float pct = 100.0f * clipN[m] / ns;
+      if (pct > CLIP_PCT) Serial.printf("!! clip %c %.1f%%\n", nm[m], pct);
+    }
     frames = 0; sq[0] = sq[1] = sq[2] = 0; zc[0] = zc[1] = zc[2] = 0;
+    clipN[0] = clipN[1] = clipN[2] = 0;
   }
   if (resyncs != lastResyncs) {
     lastResyncs = resyncs;

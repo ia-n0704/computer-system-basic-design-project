@@ -64,6 +64,11 @@
 #define CLIP_LEVEL  8000000    // |raw>>8| at or above this counts as clipped (FS = 8388608)
 #define CLIP_PCT    1.0f       // warn when clipped share in a bar period exceeds this
 
+// ---------------- diagnostics ----------------
+#define DEBUG_LAGS  1          // 1 = "LAG AB=.. AC=.. BC=.. conf=.. ang=.." per accepted estimate
+                               //     + "LVL A=.. B=.. C=.." (HPF output, dBFS) every LVL_MS
+#define LVL_MS      1000
+
 i2s_chan_handle_t rx0, rx1;
 static int32_t buf0[HOP * 2];  // A,B interleaved
 static int32_t buf1[HOP];      // C
@@ -77,6 +82,11 @@ static float gr[NFFT / 2], gi[NFFT / 2];
 static float corr[3][NLAG];
 static float tauTab[NANG][3];
 static float srpAcc[NANG];
+#if DEBUG_LAGS
+static float corrAcc[3][NLAG];  // corr[p][] summed over the report period (like srpAcc)
+static double lvlSq[3];         // HPF output power over LVL_MS
+static uint32_t lvlN = 0, lastLvl = 0;
+#endif
 static const int PAIR[3][2] = { {0, 1}, {0, 2}, {1, 2} };
 static int k0, k1;
 
@@ -279,6 +289,9 @@ static void doaFrame() {
         float t = wr * sr - wi * si; wi = wr * si + wi * sr; wr = t;
       }
       corr[p][l] = s / nb;
+#if DEBUG_LAGS
+      corrAcc[p][l] += corr[p][l];
+#endif
     }
   }
   for (int d = 0; d < NANG; d++) {
@@ -359,12 +372,18 @@ void loop() {
     win[0][NFFT - n + i] = a; win[1][NFFT - n + i] = b; win[2][NFFT - n + i] = c;
     e += a * a + b * b + c * c;
     sq[0] += a * a; sq[1] += b * b; sq[2] += c * c;
+#if DEBUG_LAGS
+    lvlSq[0] += a * a; lvlSq[1] += b * b; lvlSq[2] += c * c;
+#endif
     if (buf0[2 * i] == 0) zc[0]++;
     if (buf0[2 * i + 1] == 0) zc[1]++;
     if (buf1[i] == 0) zc[2]++;
   }
   e /= 3 * n;
   frames++;
+#if DEBUG_LAGS
+  lvlN += n;
+#endif
 
   if (ovf0 != lastOvf0 || ovf1 != lastOvf1) {  // DMA overflow -> resync and skip
     micsResync();
@@ -389,6 +408,20 @@ void loop() {
     mean /= NANG;
     float peak = bv / accN, conf = (bv - mean) / accN;
     if (conf >= CONF_MIN) { ledAngle = best; lastHit = now; ledShow(ledAngle); }
+#if DEBUG_LAGS
+    if (conf >= CONF_MIN) {
+      // peak of the period-summed GCC-PHAT per pair; lag index uses the same axis as tauTab
+      // (t_i - t_j in samples: the nearer mic hears it first -> negative)
+      float lag[3];
+      for (int q = 0; q < 3; q++) {
+        int bl = 0;
+        for (int l = 1; l < NLAG; l++) if (corrAcc[q][l] > corrAcc[q][bl]) bl = l;
+        lag[q] = -LAG_MAX + bl * LAG_STEP;
+      }
+      Serial.printf("LAG AB=%+.2f AC=%+.2f BC=%+.2f conf=%.2f ang=%d\n", lag[0], lag[1], lag[2], conf, best);
+    }
+    memset(corrAcc, 0, sizeof(corrAcc));
+#endif
     memset(srpAcc, 0, sizeof(srpAcc)); accN = 0;
   }
   if (ledAngle >= 0 && now - lastHit > HOLD_MS) { ledAngle = -1; ledShow(-1); }
@@ -425,6 +458,16 @@ void loop() {
     frames = 0; sq[0] = sq[1] = sq[2] = 0; zc[0] = zc[1] = zc[2] = 0;
     clipN[0] = clipN[1] = clipN[2] = 0;
   }
+#if DEBUG_LAGS
+  // HPF output level per mic, for re-tuning BAR_MIN_DB / BAR_MAX_DB
+  if (now - lastLvl >= LVL_MS && lvlN > 0) {
+    lastLvl = now;
+    float d[3];
+    for (int m = 0; m < 3; m++) d[m] = 10 * log10f(lvlSq[m] / lvlN + 1e-20f);
+    Serial.printf("LVL A=%.1f B=%.1f C=%.1f\n", d[0], d[1], d[2]);
+    lvlSq[0] = lvlSq[1] = lvlSq[2] = 0; lvlN = 0;
+  }
+#endif
   if (resyncs != lastResyncs) {
     lastResyncs = resyncs;
     Serial.printf("!! I2S overflow -> resync (ovf0 %lu ovf1 %lu, proc max %lu us)\n",

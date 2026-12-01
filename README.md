@@ -3,53 +3,35 @@
 소리를 듣기 어려운 사람이 **소리가 나는 방향을 빛으로** 알 수 있게 하는 모자.
 2026 컴퓨터시스템기초설계 4조 프로젝트.
 
-ESP32-S3 SuperMini + INMP441 마이크 + WS2812 LED
+ESP32-S3 SuperMini + INMP441 마이크 3개 + WS2812B LED 41개 + 3.7V 리튬폴리머 배터리
 
 ## 동작
 
-1. 마이크 A·B를 48 kHz로 동시에 읽고 평균(DC)을 제거한다.
-2. 주변 소음보다 충분히 큰 소리만 GCC-PHAT으로 도착 시간차를 구한다.
-3. 시간차를 각도로 바꾼다. 입력을 [-1, 1]로 제한해 NaN이 나오지 않는다.
+1. 마이크 3개를 원주 60cm 원 위에 120° 간격으로 둔다 (A 0°, B 120°, C 240°).
+2. I2S0(마스터)가 A·B를 스테레오로, I2S1(슬레이브)이 같은 SCK/WS를 점퍼로 받아 C를 읽는다. 세 마이크가 같은 순간에 샘플링된다 (16 kHz).
+3. 세 쌍(A-B, A-C, B-C)의 GCC-PHAT 상관을 구하고, 360°를 1° 간격으로 훑어 가장 잘 맞는 방향을 고른다.
+4. LED 0·20·40번이 각각 A·B·C 위치다 (LED 하나 = 6°). 240~360° 구간은 LED가 없어 가까운 끝을 빨간색으로 켠다.
 
-   $$\theta=\sin^{-1}\left(\max\left(-1,\min\left(1,\frac{\Delta t\cdot 343}{d}\right)\right)\right)$$
+## 폴더
 
-4. 각도에 해당하는 LED를 켠다. 색은 소리 크기(초록→빨강).
-
-WS선이 끊기거나 단락되거나 마이크 데이터가 없으면 방향을 표시하지 않고 **양 끝 LED를 빨간색으로 점멸**한다.
-
-## 배선
-
-| 신호 | GPIO | 비고 |
-|---|---|---|
-| SCK | 9 | 마이크 전부 + 점퍼로 GPIO10 |
-| WS | 11 | 마이크 전부 + 점퍼로 GPIO12 |
-| SD (A·B) | 13 | A: L/R=GND(왼쪽), B: L/R=3V3(오른쪽) |
-| SD (C) | 8 | 앞/뒤 구분용(기본 꺼짐) |
-| LED DIN | 4 | 발표자료 회로도 기준, 실물 확인 필요 |
-
-설정은 모두 `firmware/sound_compass/config.h`에 있다. `MIC_DISTANCE`는 **실제 간격을 재서** 넣는다.
+| 폴더 | 내용 |
+|---|---|
+| `mic3_doa/` | **메인 펌웨어** |
+| `mic3_test/` | 3채널 동기 수음 검증 스케치, 배선 문서 `MIC3_SETUP.md` |
+| `board_test/`, `esp32s3_supermini_test/` | 보드 기본 점검 |
+| `led_test/` | LED 스트립 단독 테스트 |
+| `load_test/`, `mic_diag/`, `mic_watch/` | 마이크 선 진단 (부하, 출력 세기, 토글 수) |
+| `records/` | 측정값·문제 이력·배선표·감시 기록 (CSV), 원본 시리얼 로그 |
+| `tools/serial_monitor.ps1` | Windows 시리얼 모니터 |
+| `HANDOVER.md` | 인수인계: 현재 상태, 주의사항, 남은 작업 |
 
 ## 빌드
 
 ```sh
-arduino-cli core install esp32:esp32
+F=esp32:esp32:esp32s3:CDCOnBoot=cdc,USBMode=hwcdc,UploadMode=default,FlashSize=4M,PSRAM=enabled
 arduino-cli lib install "Adafruit NeoPixel"
-F=esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=4M,PSRAM=disabled
-arduino-cli compile -b $F firmware/sound_compass
-arduino-cli upload -b $F -p <포트> firmware/sound_compass
+arduino-cli compile --fqbn $F mic3_doa
+arduino-cli upload -p <포트> --fqbn $F mic3_doa
 ```
 
-## 테스트와 기록
-
-```sh
-c++ -std=c++17 -O2 test/test_doa.cpp -o /tmp/test_doa && /tmp/test_doa
-python3 test/test_log_csv.py
-python3 tools/log_csv.py <포트> left.csv --expected left   # 방향 일치율(%)
-```
-
-## 현재 상태 (2026-11-30)
-
-- [x] 계산부 PC 테스트 통과, ESP32-S3 빌드·업로드 확인
-- [ ] WS선(GPIO11·12)이 GND에 간헐 단락 → 수리 필요. 자세한 내용은 [docs/hardware.md](docs/hardware.md)
-- [ ] 실제 소리로 좌우·각도·LED 확인
-- [ ] 마이크 C 동기화·위치 확인 후 `USE_MIC_C` 켜기(360도)
+시리얼은 921600 bps. 배선은 `mic3_test/MIC3_SETUP.md`, 현재 상태와 주의사항은 `HANDOVER.md`를 본다.

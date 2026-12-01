@@ -51,9 +51,13 @@
 #define F_LO      200.0f       // Hz, band used for GCC-PHAT
 #define F_HI      4000.0f
 #define LAG_STEP  0.25f
-// lag search range = longest chord delay + 1 sample, rounded up to a LAG_STEP multiple so
-// that lag 0 sits on the grid (20.5 cm -> 9.56 + 1 = 10.56 -> 10.75 samples, NLAG 87)
-constexpr float LAG_RAW   = D_MAX_CM * 0.01f * FS / SOUND_C + 1.0f;
+// lag search range = longest chord delay + LAG_MARGIN, rounded up to a LAG_STEP multiple so
+// that lag 0 sits on the grid (20.5 cm -> 9.56 + 2 = 11.56 -> 11.75 samples, NLAG 95).
+// Margin 2 (was 1): claps from the A and C sides gave A-C lags of 10.0..10.75 on the cap,
+// above the straight-line 9.56, and 10.75 was the old range edge, so the true lag may be
+// larger (sound bending around the cap). 2026-12-02.
+#define LAG_MARGIN 2.0f
+constexpr float LAG_RAW   = D_MAX_CM * 0.01f * FS / SOUND_C + LAG_MARGIN;
 constexpr int   LAG_NSTEP = (int)(LAG_RAW / LAG_STEP) + ((int)(LAG_RAW / LAG_STEP) * LAG_STEP < LAG_RAW ? 1 : 0);
 constexpr float LAG_MAX   = LAG_NSTEP * LAG_STEP;
 constexpr int   NLAG      = 2 * LAG_NSTEP + 1;

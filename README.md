@@ -12,11 +12,15 @@ ESP32-S3 SuperMini + INMP441 마이크 3개 + WS2812B LED 41개 + 3.7V 리튬폴
 3. 세 쌍(A-B, A-C, B-C)의 GCC-PHAT 상관을 구하고, 360°를 1° 간격으로 훑어 가장 잘 맞는 방향을 고른다.
 4. LED 0·20·40번이 각각 A·B·C 위치다. 0~20번은 0°~B 각도, 20~40번은 B 각도~C 각도에 선형으로 대응한다 (LED 하나 약 5.8°). C→A 구간(약 231°~360°)은 LED가 없어 가까운 끝을 빨간색으로 켠다.
 
+**무선 구조 (2026-12-03):** ESP32-S3(`mic3_stream`)는 소리를 Wi-Fi UDP로 보낸다. Arduino UNO Q(`unoq/doa_server.py`)가 같은 방법으로 방향을 계산해 돌려보내면 ESP32가 LED에 표시한다. 자세한 내용은 `HANDOVER.md` 8장에 있다.
+
 ## 폴더
 
 | 폴더 | 내용 |
 |---|---|
-| `mic3_doa/` | **메인 펌웨어** |
+| `mic3_doa/` | **메인 펌웨어** (ESP32 단독으로 방향 계산) |
+| `mic3_stream/` | 무선 구조의 ESP32 쪽: 마이크 3개를 UDP로 UNO Q에 보내고 돌아온 각도를 LED로 표시 (`secrets.example.h` → `secrets.h`) |
+| `unoq/` | 무선 구조의 UNO Q 쪽: 방향 계산 서버 `doa_server.py`, 합성 시험 `test_doa.py`, 실행 방법 `README.md` |
 | `mic3_test/` | 3채널 동기 수음 검증 스케치, 배선 문서 `MIC3_SETUP.md` |
 | `board_test/`, `esp32s3_supermini_test/` | 보드 기본 점검 |
 | `led_test/` | LED 스트립 단독 테스트 |

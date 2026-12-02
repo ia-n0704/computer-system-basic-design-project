@@ -15,12 +15,23 @@
 //                                (queue full = packet dropped and counted, never waits)
 //   netTask   (core 0, prio 5) : queue -> sendto() (non-blocking socket), poll results
 //   mdnsTask  (core 0, prio 2) : resolves UNOQ_HOST.local; until then UNOQ_IP_FALLBACK
-//   loop()    (core 1, prio 1) : LED, serial stats once per second
+//   loop()    (core 1, prio 1) : LED, serial stats once per second, serial commands
+//
+// Diagnostics (2026-12-03: on the bench the stream had DMA overflows ~2-3/s, resyncs ~3/s and
+// B/C at -12..-23 dBFS with clips and zeros, while mic3_doa without Wi-Fi was clean).
+// Serial commands, one character, no reboot (each mode change zeroes the counters):
+//   '0' Wi-Fi off (WiFi.mode(WIFI_OFF))       '1' Wi-Fi connected, nothing sent
+//   '2' send at the lowest TX power (-1 dBm)   '3' normal (send at the default TX power)
+//   'z' toggle "0.5 s of mostly-zero data -> restart I2S" (default on)
+// The audio task builds and queues packets the same way in every mode; in modes 0/1 the
+// net task just empties the queue ("held"), so only the radio activity changes.
+// [stat] adds resync causes, per-stage max time over the last second, raw clip / zero share.
 //
 // Wi-Fi credentials and the UNO Q host live in secrets.h (git-ignored).
 // Copy secrets.example.h to secrets.h and fill it in.
 #include "driver/i2s_std.h"
 #include "driver/gpio.h"
+#include "esp_timer.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <Adafruit_NeoPixel.h>
@@ -113,12 +124,30 @@ static volatile uint32_t targetIp = 0;         // network byte order, 0 = none y
 static volatile bool targetFromMdns = false;
 static volatile bool resolveNow = true;
 
-// counters (written by one task, read by loop())
+// ---------------- diagnostics state ----------------
+static volatile int netMode = 3;               // '0'..'3', see header
+static volatile uint32_t wifiEpoch = 0;        // +1 on every mode change
+static volatile bool txPowerApplied = false;   // net task applies the mode's TX power once connected
+static volatile int defaultTxPower = 0;        // quarter-dBm, captured at the first connection
+static volatile bool autoZeroRestart = true;   // 'z'
+
+// counters: each index has one writer task; [stat] prints value - base (base = at mode change)
+enum { C_MADE, C_QDROP, C_NETDROP, C_HELD, C_SENT, C_ERR, C_RES, C_SAT,
+       C_RS_OVF, C_RS_ZERO, C_RS_OTHER, C_SHORT, NCNT };
+static volatile uint32_t cnt[NCNT];
+static uint32_t cntBase[NCNT], ovfBase = 0;
+static inline void bump(int i) { cnt[i] = cnt[i] + 1; }
+
+// per-stage max time in microseconds over the current 1 s window (loop() reads and clears)
+enum { T_READ, T_CYCLE, T_PROC, T_SEND, T_RECV, T_LED, T_SER, NT };
+static volatile uint32_t tMax[NT];
+static inline void tNote(int i, uint32_t us) { if (us > tMax[i]) tMax[i] = us; }
+static inline uint32_t nowUs() { return (uint32_t)esp_timer_get_time(); }
+
 static volatile uint32_t ovf0 = 0, ovf1 = 0;
-static volatile uint32_t resyncs = 0, pktMade = 0, pktQDrop = 0, pktNetDrop = 0;
-static volatile uint32_t pktSent = 0, sendErr = 0, results = 0, satSamples = 0;
 static volatile uint32_t lastSentSeq = 0;
 static volatile float lvlDb[3] = { -999, -999, -999 };
+static volatile float clip1s[3], zero1s[3];   // raw clip / exact-zero share over the last 1 s, %
 // events for loop() to print
 static volatile float clipPct[3];
 static volatile bool clipEvent = false, zeroEvent = false;
@@ -210,14 +239,15 @@ static inline float hpfRun(Biquad &f, float x) {
 }
 
 // overflow on either side shifts C vs A/B -> restart both so they stay aligned
-static void micsResync() {
+// cause: C_RS_OVF (DMA overflow), C_RS_ZERO (0.5 s mostly zero), C_RS_OTHER (anything else)
+static void micsResync(int cause) {
   i2s_channel_disable(rx0);                   // master off -> clocks stop
   i2s_channel_disable(rx1);
   i2s_channel_enable(rx1);                    // slave first
   i2s_channel_enable(rx0);
   micsDrive();
   hpfReset();
-  resyncs = resyncs + 1;
+  bump(cause);
 }
 
 // reads one hop; returns frames read (A,B,C aligned)
@@ -253,6 +283,7 @@ static void geomInit() {
 // linkBlink: no result from the UNO Q for LINK_LOST_MS -> LED 0 blinks blue (on/off phase).
 static void ledShow(int ang, int linkBlink = -1) {
   if (!USE_LED) return;
+  uint32_t t0 = nowUs();
   strip.clear();
   strip.setPixelColor(0, 0, 0, 6); strip.setPixelColor(20, 0, 0, 6); strip.setPixelColor(40, 0, 0, 6);
   if (ang >= 0) {
@@ -272,6 +303,7 @@ static void ledShow(int ang, int linkBlink = -1) {
   }
   if (linkBlink >= 0) strip.setPixelColor(0, 0, 0, linkBlink ? 60 : 0);
   strip.show();
+  tNote(T_LED, nowUs() - t0);
 }
 
 // ---------------- audio task ----------------
@@ -290,15 +322,23 @@ static void audioTask(void *) {
   uint8_t flags = FLAG_RESYNC;                 // first packet starts a new stream
   double lvlSq[3] = { 0, 0, 0 }; uint32_t lvlN = 0;
   uint32_t zc[3] = { 0, 0, 0 }, clipN[3] = { 0, 0, 0 }, winN = 0;
+  uint32_t zc1[3] = { 0, 0, 0 }, clip1[3] = { 0, 0, 0 };   // 1 s raw clip / zero per channel
   int zeroWins = 0;
   uint32_t lastOvf0 = ovf0, lastOvf1 = ovf1;
+  uint32_t lastReadStart = 0;
 
   for (;;) {
+    uint32_t tr = nowUs();
+    if (lastReadStart) tNote(T_CYCLE, tr - lastReadStart);   // read start to read start (16 ms nominal)
+    lastReadStart = tr;
     int n = micsRead();
+    uint32_t tp = nowUs();
+    tNote(T_READ, tp - tr);                    // includes waiting for the DMA: ~16 ms is normal
     if (n <= 0) continue;
+    if (n != HOP) bump(C_SHORT);
 
     if (ovf0 != lastOvf0 || ovf1 != lastOvf1) {  // DMA overflow -> resync, drop this hop
-      micsResync();
+      micsResync(C_RS_OVF);
       lastOvf0 = ovf0; lastOvf1 = ovf1;
       fi = 0; flags = FLAG_RESYNC;
       continue;
@@ -308,21 +348,21 @@ static void audioTask(void *) {
       int32_t s[3] = { buf0[2 * i] >> 8, buf0[2 * i + 1] >> 8, buf1[i] >> 8 };
       bool sat = false;
       for (int m = 0; m < 3; m++) {
-        if (s[m] >= CLIP_LEVEL || s[m] <= -CLIP_LEVEL) { clipN[m]++; flags |= FLAG_CLIP; }
+        if (s[m] >= CLIP_LEVEL || s[m] <= -CLIP_LEVEL) { clipN[m]++; clip1[m]++; flags |= FLAG_CLIP; }
         float y = hpfRun(hpf[m], s[m] / 8388608.0f);
         lvlSq[m] += y * y;
         pkt.s[fi * 3 + m] = toS16(y, sat);
       }
-      if (sat) { flags |= FLAG_SAT; satSamples = satSamples + 1; }
-      if (buf0[2 * i] == 0) zc[0]++;
-      if (buf0[2 * i + 1] == 0) zc[1]++;
-      if (buf1[i] == 0) zc[2]++;
+      if (sat) { flags |= FLAG_SAT; bump(C_SAT); }
+      if (buf0[2 * i] == 0) { zc[0]++; zc1[0]++; }
+      if (buf0[2 * i + 1] == 0) { zc[1]++; zc1[1]++; }
+      if (buf1[i] == 0) { zc[2]++; zc1[2]++; }
 
       if (++fi == PKT_FRAMES) {
         pkt.flags = flags;
         pkt.seq = seq++;
-        pktMade = pktMade + 1;
-        if (xQueueSend(pktQ, &pkt, 0) != pdTRUE) pktQDrop = pktQDrop + 1;   // never wait
+        bump(C_MADE);
+        if (xQueueSend(pktQ, &pkt, 0) != pdTRUE) bump(C_QDROP);   // never wait
         fi = 0; flags = 0;
       }
     }
@@ -339,19 +379,26 @@ static void audioTask(void *) {
       if (clip) clipEvent = true;
       if (zc[0] + zc[1] + zc[2] > winN / 2) {
         zeroEvent = true;
-        if (++zeroWins >= 5) {                 // 0.5 s mostly 0 -> restart I2S
+        if (!autoZeroRestart) zeroWins = 0;
+        else if (++zeroWins >= 5) {            // 0.5 s mostly 0 -> restart I2S ('z' turns this off)
           zeroWins = 0;
-          micsResync();
+          micsResync(C_RS_ZERO);
           lastOvf0 = ovf0; lastOvf1 = ovf1;
           fi = 0; flags = FLAG_RESYNC;
         }
       } else zeroWins = 0;
       memset(zc, 0, sizeof(zc)); memset(clipN, 0, sizeof(clipN)); winN = 0;
     }
-    if (lvlN >= FS) {                          // 1 s levels for the serial stats
-      for (int m = 0; m < 3; m++) lvlDb[m] = 10.0f * log10f(lvlSq[m] / lvlN + 1e-20);
+    if (lvlN >= FS) {                          // 1 s levels and raw clip / zero share for [stat]
+      for (int m = 0; m < 3; m++) {
+        lvlDb[m] = 10.0f * log10f(lvlSq[m] / lvlN + 1e-20);
+        clip1s[m] = 100.0f * clip1[m] / lvlN;
+        zero1s[m] = 100.0f * zc1[m] / lvlN;
+      }
       lvlSq[0] = lvlSq[1] = lvlSq[2] = 0; lvlN = 0;
+      memset(zc1, 0, sizeof(zc1)); memset(clip1, 0, sizeof(clip1));
     }
+    tNote(T_PROC, nowUs() - tp);               // filter + int16 packing + queue (+ zero-restart resync)
   }
 }
 
@@ -375,7 +422,7 @@ static void pollResults() {
     resAngle = r.angle; resConf = r.conf; resSeq = r.seq;
     resMs = millis();
     resCount = resCount + 1;
-    results = results + 1;
+    bump(C_RES);
   }
 }
 
@@ -383,40 +430,57 @@ static void netTask(void *) {
   static AudioPkt pkt;
   uint32_t lastReconnect = 0;
   for (;;) {
+    int mode = netMode;
+    if (mode == 0) {                           // Wi-Fi off: just keep the queue empty
+      if (xQueueReceive(pktQ, &pkt, pdMS_TO_TICKS(10)) == pdTRUE) bump(C_HELD);
+      continue;
+    }
     if (WiFi.status() != WL_CONNECTED) {
-      while (xQueueReceive(pktQ, &pkt, 0) == pdTRUE) pktNetDrop = pktNetDrop + 1;
+      while (xQueueReceive(pktQ, &pkt, 0) == pdTRUE) bump(C_NETDROP);
       if (millis() - lastReconnect > 10000) { lastReconnect = millis(); WiFi.reconnect(); }
       vTaskDelay(pdMS_TO_TICKS(100));
       continue;
+    }
+    if (!txPowerApplied) {                     // once per connection / mode change
+      if (defaultTxPower == 0) defaultTxPower = (int)WiFi.getTxPower();
+      if (mode == 2) WiFi.setTxPower(WIFI_POWER_MINUS_1dBm);
+      else if (defaultTxPower != 0) WiFi.setTxPower((wifi_power_t)defaultTxPower);
+      txPowerApplied = true;
     }
     if (sock < 0) { sockOpen(); if (sock < 0) { vTaskDelay(pdMS_TO_TICKS(500)); continue; } }
 
     if (xQueueReceive(pktQ, &pkt, pdMS_TO_TICKS(10)) == pdTRUE) {
       uint32_t ip = targetIp;
-      if (ip == 0) pktNetDrop = pktNetDrop + 1;
+      if (mode == 1) bump(C_HELD);             // connected, nothing sent
+      else if (ip == 0) bump(C_NETDROP);
       else {
         struct sockaddr_in to = {};
         to.sin_family = AF_INET; to.sin_port = htons(UDP_PORT); to.sin_addr.s_addr = ip;
-        if (sendto(sock, &pkt, sizeof(pkt), 0, (struct sockaddr *)&to, sizeof(to)) == (int)sizeof(pkt)) {
-          pktSent = pktSent + 1;
-          lastSentSeq = pkt.seq;
-        } else sendErr = sendErr + 1;            // e.g. lwIP out of buffers: drop, keep going
+        uint32_t t0 = nowUs();
+        int r = sendto(sock, &pkt, sizeof(pkt), 0, (struct sockaddr *)&to, sizeof(to));
+        tNote(T_SEND, nowUs() - t0);
+        if (r == (int)sizeof(pkt)) { bump(C_SENT); lastSentSeq = pkt.seq; }
+        else bump(C_ERR);                      // e.g. lwIP out of buffers: drop, keep going
       }
     }
+    uint32_t t1 = nowUs();
     pollResults();
+    tNote(T_RECV, nowUs() - t1);
   }
 }
 
 // mDNS lookup runs here so a 1.5 s query never stalls the audio stream
 static void mdnsTask(void *) {
   bool mdnsUp = false;
-  uint32_t lastTry = 0;
+  uint32_t lastTry = 0, epoch = wifiEpoch;
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(200));
-    if (WiFi.status() != WL_CONNECTED) { resolveNow = true; continue; }
+    if (epoch != wifiEpoch) { epoch = wifiEpoch; resolveNow = true; }
+    if (netMode == 0 || WiFi.status() != WL_CONNECTED) { resolveNow = true; continue; }
     if (!mdnsUp) mdnsUp = MDNS.begin("soundcap");
     uint32_t now = millis();
     bool stale = now - resMs > RERESOLVE_MS;   // no results for a while: maybe the UNO Q's IP changed
+    if (netMode == 1) stale = false;           // nothing sent in mode 1, so no results expected
     if (!(resolveNow || (stale && now - lastTry > RERESOLVE_MS))) continue;
     lastTry = now;
     resolveNow = false;
@@ -426,6 +490,54 @@ static void mdnsTask(void *) {
     } else if (!targetFromMdns || targetIp == 0) {
       IPAddress fb;
       if (fb.fromString(UNOQ_IP_FALLBACK)) { targetIp = (uint32_t)fb; targetFromMdns = false; }
+    }
+  }
+}
+
+// ---------------- diagnostics: modes and counters ----------------
+static const char *modeName(int m) {
+  switch (m) {
+    case 0: return "Wi-Fi off";
+    case 1: return "Wi-Fi connected, no send";
+    case 2: return "send at lowest TX power (-1 dBm)";
+    default: return "normal (send at default TX power)";
+  }
+}
+
+static void zeroCounters() {
+  for (int i = 0; i < NCNT; i++) cntBase[i] = cnt[i];
+  ovfBase = ovf0 + ovf1;
+}
+static inline uint32_t since(int i) { return cnt[i] - cntBase[i]; }
+
+static void setMode(int m) {
+  if (m == 0) {
+    netMode = 0;                               // net task stops touching the radio first
+    delay(30);
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_OFF);
+  } else {
+    if (WiFi.getMode() != WIFI_STA) {
+      WiFi.mode(WIFI_STA);
+      WiFi.setSleep(false);
+      WiFi.begin(WIFI_SSID, WIFI_PASS);
+    }
+    txPowerApplied = false;                    // net task sets the TX power once connected
+    netMode = m;
+  }
+  wifiEpoch = wifiEpoch + 1;
+  zeroCounters();
+  Serial.printf("[mode %d] %s\n", m, modeName(m));
+}
+
+static void serialCommands() {
+  while (Serial.available() > 0) {
+    int ch = Serial.read();
+    if (ch >= '0' && ch <= '3') setMode(ch - '0');
+    else if (ch == 'z' || ch == 'Z') {
+      autoZeroRestart = !autoZeroRestart;
+      Serial.printf("[zero-restart %s] 0.5 s of mostly-zero data %s restart I2S\n",
+                    autoZeroRestart ? "on" : "off", autoZeroRestart ? "will" : "will NOT");
     }
   }
 }
@@ -460,14 +572,18 @@ void setup() {
   Serial.printf("[mic3_stream] mics A %.1f  B %.1f  C %.1f deg | packet %u B, %d frames, gain x%.0f | UNO Q %s.local (fallback %s):%d\n",
                 micAng[0], micAng[1], micAng[2], (unsigned)sizeof(AudioPkt), PKT_FRAMES, STREAM_GAIN,
                 UNOQ_HOST, UNOQ_IP_FALLBACK, UDP_PORT);
+  Serial.println("[mic3_stream] keys: 0 Wi-Fi off | 1 connect only | 2 send at -1 dBm | 3 normal | z zero-restart on/off");
 
   xTaskCreatePinnedToCore(audioTask, "audio", 4096, NULL, 10, NULL, 1);
   xTaskCreatePinnedToCore(netTask, "net", 4096, NULL, 5, NULL, 0);
   xTaskCreatePinnedToCore(mdnsTask, "mdns", 4096, NULL, 2, NULL, 0);
+  zeroCounters();
+  Serial.printf("[mode %d] %s\n", (int)netMode, modeName(netMode));
 }
 
 void loop() {
   uint32_t now = millis();
+  serialCommands();
 
   // results from the UNO Q
   uint32_t rc = resCount;
@@ -493,23 +609,40 @@ void loop() {
   }
   if (zeroEvent) { zeroEvent = false; Serial.println("!! mic data mostly 0"); }
 
-  // stats once per second
+  // stats once per second (counters are since the last mode change; tx/rx are per second)
   if (now - lastStats >= 1000) {
     lastStats = now;
+    uint32_t t0 = nowUs();
     static uint32_t pSent = 0, pRes = 0;
-    uint32_t sent = pktSent, res = results;
+    uint32_t sent = cnt[C_SENT], res = cnt[C_RES];
+    uint32_t tm[NT];
+    for (int i = 0; i < NT; i++) { tm[i] = tMax[i]; tMax[i] = 0; }
     IPAddress ip((uint32_t)targetIp);
     long lat = res && resSeq <= lastSentSeq ? (long)(lastSentSeq - resSeq) * PKT_FRAMES * 1000 / FS : -1;
-    Serial.printf("[stat] tx %lu/s rx %lu/s | q-drop %lu net-drop %lu err %lu sat %lu | ovf %lu resync %lu | "
-                  "RSSI %d | A %.1f B %.1f C %.1f dBFS | -> %s (%s) | lag %ld ms | ang %d conf %.2f\n",
-                  (unsigned long)(sent - pSent), (unsigned long)(res - pRes),
-                  (unsigned long)pktQDrop, (unsigned long)pktNetDrop, (unsigned long)sendErr,
-                  (unsigned long)satSamples, (unsigned long)(ovf0 + ovf1), (unsigned long)resyncs,
-                  WiFi.status() == WL_CONNECTED ? (int)WiFi.RSSI() : 0,
-                  lvlDb[0], lvlDb[1], lvlDb[2],
+    bool up = netMode != 0 && WiFi.status() == WL_CONNECTED;
+    Serial.printf("[stat m%d z%d] tx %lu/s rx %lu/s held %lu | q-drop %lu net-drop %lu err %lu sat %lu | "
+                  "ovf %lu resync %lu (ovf %lu zero %lu other %lu) short %lu | RSSI %d txp %.1f dBm | "
+                  "-> %s (%s) | lag %ld ms | ang %d conf %.2f\n",
+                  (int)netMode, autoZeroRestart ? 1 : 0,
+                  (unsigned long)(sent - pSent), (unsigned long)(res - pRes), (unsigned long)since(C_HELD),
+                  (unsigned long)since(C_QDROP), (unsigned long)since(C_NETDROP), (unsigned long)since(C_ERR),
+                  (unsigned long)since(C_SAT), (unsigned long)(ovf0 + ovf1 - ovfBase),
+                  (unsigned long)(since(C_RS_OVF) + since(C_RS_ZERO) + since(C_RS_OTHER)),
+                  (unsigned long)since(C_RS_OVF), (unsigned long)since(C_RS_ZERO), (unsigned long)since(C_RS_OTHER),
+                  (unsigned long)since(C_SHORT),
+                  up ? (int)WiFi.RSSI() : 0, up ? (int)WiFi.getTxPower() / 4.0f : 0.0f,
                   targetIp ? ip.toString().c_str() : "-", targetFromMdns ? "mDNS" : "fallback",
                   lat, (int)resAngle, resConf / 100.0f);
+    Serial.printf("[time] max ms (1 s): i2s-read %.2f cycle %.2f proc %.2f | udp-send %.2f recv %.2f | "
+                  "led %.2f serial %.2f\n",
+                  tm[T_READ] / 1000.0f, tm[T_CYCLE] / 1000.0f, tm[T_PROC] / 1000.0f,
+                  tm[T_SEND] / 1000.0f, tm[T_RECV] / 1000.0f, tm[T_LED] / 1000.0f, tm[T_SER] / 1000.0f);
+    Serial.printf("[ch] A %.1f B %.1f C %.1f dBFS | raw clip A %.2f%% B %.2f%% C %.2f%% | "
+                  "zero A %.2f%% B %.2f%% C %.2f%%\n",
+                  lvlDb[0], lvlDb[1], lvlDb[2], clip1s[0], clip1s[1], clip1s[2],
+                  zero1s[0], zero1s[1], zero1s[2]);
     pSent = sent; pRes = res;
+    tNote(T_SER, nowUs() - t0);               // shown in the next [time] line
   }
   delay(5);
 }

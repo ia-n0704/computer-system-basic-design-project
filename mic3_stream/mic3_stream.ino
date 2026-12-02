@@ -25,13 +25,22 @@
 //   'z' toggle "0.5 s of mostly-zero data -> restart I2S" (default on)
 // The audio task builds and queues packets the same way in every mode; in modes 0/1 the
 // net task just empties the queue ("held"), so only the radio activity changes.
-// [stat] adds resync causes, per-stage max time over the last second, raw clip / zero share.
+// [stat] adds resync causes, per-stage max time over the last second, raw clip / zero share,
+// and the minimum free stack of each task.
+//
+// Boot trace (2026-12-03: after uploading 06a7b15 the USB port never came back): setup() waits
+// 2 s first (so the port can enumerate even if a later step resets the chip), prints
+// esp_reset_reason() and "[boot] step N" before each init step. The last step reached is kept
+// in RTC memory and printed on the next boot. After a brownout reset the sketch starts with
+// Wi-Fi off (mode 0) so a Wi-Fi-current reset loop cannot repeat; press '3' to turn it on.
 //
 // Wi-Fi credentials and the UNO Q host live in secrets.h (git-ignored).
 // Copy secrets.example.h to secrets.h and fill it in.
 #include "driver/i2s_std.h"
 #include "driver/gpio.h"
 #include "esp_timer.h"
+#include "esp_system.h"
+#include "esp_attr.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <Adafruit_NeoPixel.h>
@@ -143,6 +152,15 @@ enum { T_READ, T_CYCLE, T_PROC, T_SEND, T_RECV, T_LED, T_SER, NT };
 static volatile uint32_t tMax[NT];
 static inline void tNote(int i, uint32_t us) { if (us > tMax[i]) tMax[i] = us; }
 static inline uint32_t nowUs() { return (uint32_t)esp_timer_get_time(); }
+
+// boot trace kept across resets (RTC memory; lost on power-on, maybe on brownout)
+#define BOOT_MAGIC 0x5C0B0071u
+#define BOOT_RUNNING 100                       // step value once loop() ran 5 s
+RTC_NOINIT_ATTR static uint32_t rtcMagic, rtcStep, rtcBoots;
+static uint32_t prevStep = 0, prevBoots = 0;
+static bool prevValid = false;
+
+static TaskHandle_t hAudio = NULL, hNet = NULL, hMdns = NULL, hLoop = NULL;
 
 static volatile uint32_t ovf0 = 0, ovf1 = 0;
 static volatile uint32_t lastSentSeq = 0;
@@ -334,7 +352,11 @@ static void audioTask(void *) {
     int n = micsRead();
     uint32_t tp = nowUs();
     tNote(T_READ, tp - tr);                    // includes waiting for the DMA: ~16 ms is normal
-    if (n <= 0) continue;
+    if (n <= 0) {                              // read failed without blocking: don't spin at prio 10
+      bump(C_SHORT);                           // (that would starve loop() and IDLE on core 1)
+      vTaskDelay(1);
+      continue;
+    }
     if (n != HOP) bump(C_SHORT);
 
     if (ovf0 != lastOvf0 || ovf1 != lastOvf1) {  // DMA overflow -> resync, drop this hop
@@ -517,9 +539,10 @@ static void setMode(int m) {
     WiFi.disconnect(true);
     WiFi.mode(WIFI_OFF);
   } else {
-    if (WiFi.getMode() != WIFI_STA) {
+    if (WiFi.getMode() != WIFI_STA) {          // from mode 0 or a safe start (Wi-Fi never started)
       WiFi.mode(WIFI_STA);
       WiFi.setSleep(false);
+      WiFi.setAutoReconnect(true);
       WiFi.begin(WIFI_SSID, WIFI_PASS);
     }
     txPowerApplied = false;                    // net task sets the TX power once connected
@@ -542,30 +565,93 @@ static void serialCommands() {
   }
 }
 
+// ---------------- boot trace ----------------
+static const char *resetName(esp_reset_reason_t r) {
+  switch (r) {
+    case ESP_RST_POWERON:    return "POWERON";
+    case ESP_RST_EXT:        return "EXT";
+    case ESP_RST_SW:         return "SW (esp_restart / upload)";
+    case ESP_RST_PANIC:      return "PANIC (exception)";
+    case ESP_RST_INT_WDT:    return "INT_WDT (interrupt watchdog)";
+    case ESP_RST_TASK_WDT:   return "TASK_WDT (task watchdog)";
+    case ESP_RST_WDT:        return "WDT (other watchdog)";
+    case ESP_RST_DEEPSLEEP:  return "DEEPSLEEP";
+    case ESP_RST_BROWNOUT:   return "BROWNOUT (supply dropped)";
+    case ESP_RST_USB:        return "USB";
+    case ESP_RST_JTAG:       return "JTAG";
+    case ESP_RST_PWR_GLITCH: return "PWR_GLITCH";
+    case ESP_RST_CPU_LOCKUP: return "CPU_LOCKUP";
+    default:                 return "UNKNOWN";
+  }
+}
+
+// one line per init step; the step is also kept in RTC memory for the next boot
+static void bootStep(uint32_t n, const char *what) {
+  rtcStep = n;
+  Serial.printf("[boot] step %lu %s (t=%lu ms, heap %u)\n", (unsigned long)n, what,
+                (unsigned long)millis(), (unsigned)ESP.getFreeHeap());
+  delay(10);                                   // let the line leave before the next step
+}
+
+static uint32_t stackFree(TaskHandle_t h) { return h ? (uint32_t)uxTaskGetStackHighWaterMark(h) : 0; }
+
 // ---------------- main ----------------
 static int ledAngle = -1;
 static uint32_t lastHit = 0, lastSeenRes = 0, lastStats = 0, lastBlink = 0;
 static bool blinkOn = false, linkWasLost = false;
 
 void setup() {
+  // previous boot's trail (RTC memory survives SW/WDT/panic resets)
+  prevValid = rtcMagic == BOOT_MAGIC;
+  prevStep = prevValid ? rtcStep : 0;
+  prevBoots = prevValid ? rtcBoots : 0;
+  rtcMagic = BOOT_MAGIC;
+  rtcBoots = prevBoots + 1;
+  rtcStep = 0;
+
+  Serial.setTxBufferSize(4096);                // boot lines + [stat] must not be cut off
   Serial.begin(921600);
   Serial.setTxTimeoutMs(0);                    // never block on USB
-  delay(500);
-  Serial.println("\n[mic3_stream] start");
+  delay(2000);                                 // port enumerates before any step that could reset
+  esp_reset_reason_t rr = esp_reset_reason();
+  Serial.printf("\n[mic3_stream] start | reset reason %d %s\n", (int)rr, resetName(rr));
+  if (prevValid)
+    Serial.printf("[boot] previous boot reached step %lu%s | boots since power-on %lu\n",
+                  (unsigned long)prevStep, prevStep == BOOT_RUNNING ? " (running)" : "",
+                  (unsigned long)rtcBoots);
+  else
+    Serial.println("[boot] no previous trail (power-on or RTC memory cleared)");
+  bool safeStart = rr == ESP_RST_BROWNOUT;
+  if (safeStart) {
+    netMode = 0;
+    Serial.println("[boot] previous reset was BROWNOUT -> starting with Wi-Fi off (mode 0). Press '3' to start Wi-Fi.");
+  }
 
+  bootStep(1, "geometry + HPF");
   geomInit();
   hpfInit();
+
+  bootStep(2, "onboard RGB off + LED strip");
   rgbLedWrite(48, 0, 0, 0);                    // SuperMini onboard RGB LED (GPIO48) off
   if (USE_LED) { strip.begin(); ledShow(-1); }
   else pinMode(PIN_LED, INPUT);                // high-Z: don't back-power the strip through DIN
 
-  WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);                        // modem sleep adds 100 ms-scale latency and drops
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  if (!safeStart) {
+    bootStep(3, "Wi-Fi STA begin");
+    WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);                      // modem sleep adds 100 ms-scale latency and drops
+    WiFi.setAutoReconnect(true);
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
+  } else bootStep(3, "Wi-Fi skipped (safe start)");
 
+  bootStep(4, "packet queue");
   pktQ = xQueueCreate(QUEUE_PKTS, sizeof(AudioPkt));
+  if (!pktQ) Serial.println("!! packet queue alloc failed");
+
+  bootStep(5, "I2S begin");
   micsBegin();
+
+  bootStep(6, "drop startup reads");
   for (int i = 0; i < 8; i++) micsRead();      // drop ~128 ms startup zeros
   ovf0 = 0; ovf1 = 0;
 
@@ -574,15 +660,24 @@ void setup() {
                 UNOQ_HOST, UNOQ_IP_FALLBACK, UDP_PORT);
   Serial.println("[mic3_stream] keys: 0 Wi-Fi off | 1 connect only | 2 send at -1 dBm | 3 normal | z zero-restart on/off");
 
-  xTaskCreatePinnedToCore(audioTask, "audio", 4096, NULL, 10, NULL, 1);
-  xTaskCreatePinnedToCore(netTask, "net", 4096, NULL, 5, NULL, 0);
-  xTaskCreatePinnedToCore(mdnsTask, "mdns", 4096, NULL, 2, NULL, 0);
+  bootStep(7, "tasks audio/net/mdns");
+  if (xTaskCreatePinnedToCore(audioTask, "audio", 4096, NULL, 10, &hAudio, 1) != pdPASS) Serial.println("!! audio task failed");
+  if (xTaskCreatePinnedToCore(netTask, "net", 4096, NULL, 5, &hNet, 0) != pdPASS) Serial.println("!! net task failed");
+  if (xTaskCreatePinnedToCore(mdnsTask, "mdns", 4096, NULL, 2, &hMdns, 0) != pdPASS) Serial.println("!! mdns task failed");
+  hLoop = xTaskGetCurrentTaskHandle();
   zeroCounters();
+
+  bootStep(8, "setup done");
   Serial.printf("[mode %d] %s\n", (int)netMode, modeName(netMode));
 }
 
 void loop() {
   uint32_t now = millis();
+  if (rtcStep != BOOT_RUNNING && now > 7000) {  // ran ~5 s after setup: mark the boot as good
+    rtcStep = BOOT_RUNNING;
+    rtcBoots = 0;
+    Serial.println("[boot] running (5 s after setup)");
+  }
   serialCommands();
 
   // results from the UNO Q
@@ -641,6 +736,10 @@ void loop() {
                   "zero A %.2f%% B %.2f%% C %.2f%%\n",
                   lvlDb[0], lvlDb[1], lvlDb[2], clip1s[0], clip1s[1], clip1s[2],
                   zero1s[0], zero1s[1], zero1s[2]);
+    Serial.printf("[stack] min free B: audio %lu net %lu mdns %lu loop %lu | heap %u (min %u)\n",
+                  (unsigned long)stackFree(hAudio), (unsigned long)stackFree(hNet),
+                  (unsigned long)stackFree(hMdns), (unsigned long)stackFree(hLoop),
+                  (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap());
     pSent = sent; pRes = res;
     tNote(T_SER, nowUs() - t0);               // shown in the next [time] line
   }

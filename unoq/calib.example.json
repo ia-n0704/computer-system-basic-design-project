@@ -1,0 +1,7 @@
+{
+  "note": "Format example only (identity: changes nothing). Copy to calib.json and replace with worn-cap clap results: [measured_deg, true_deg]. One pair per direction (average the 5 claps).",
+  "pairs": [
+    [0, 0], [30, 30], [60, 60], [90, 90], [120, 120], [150, 150],
+    [180, 180], [210, 210], [240, 240], [270, 270], [300, 300], [330, 330]
+  ]
+}

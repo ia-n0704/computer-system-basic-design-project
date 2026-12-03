@@ -1,0 +1,272 @@
+B -16.4 C -13.7 dBFS | -> 172.20.10.10 (mDNS) | lag 16 ms | ang -1 conf 0.00
+!! clip B 1.3%
+!! clip B 9.7%
+!! clip B 9.4%
+!! clip C 1.3%
+!! clip B 17.7%
+!! clip C 1.3%
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip C 1.4%
+!! mic data mostly 0
+!! clip B 11.3%
+!! mic data mostly 0
+!! clip B 9.2%
+!! clip C 1.7%
+!! mic data mostly 0
+[stat] tx 76/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 508698 | ovf 534 resync 775 | RSSI -63 | A -72.9 B -15.5 C -16.0 dBFS | -> 172.20.10.10 (mDNS) | lag 16 ms | ang -1 conf 0.07
+!! clip C 1.5%
+!! mic data mostly 0
+!! clip C 1.1%
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip C 1.3%
+!! mic data mostly 0
+[stat] tx 82/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 510616 | ovf 536 resync 778 | RSSI -55 | A -43.6 B -14.0 C -14.2 dBFS | -> 172.20.10.10 (mDNS) | lag 48 ms | ang -1 conf 0.13
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 10.8%
+!! clip C 1.2%
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 81/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 513044 | ovf 538 resync 781 | RSSI -55 | A -72.5 B -15.5 C -13.2 dBFS | -> 172.20.10.10 (mDNS) | lag 88 ms | ang -1 conf 0.08
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 9.5%
+!! clip C 1.3%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip C 1.3%
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 83/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 515003 | ovf 540 resync 784 | RSSI -57 | A -72.5 B -15.5 C -13.2 dBFS | -> 172.20.10.10 (mDNS) | lag 80 ms | ang -1 conf 0.00
+!! clip B 1.2%
+!! clip C 1.5%
+!! mic data mostly 0
+!! clip C 1.2%
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 8.3%
+!! clip C 1.5%
+!! mic data mostly 0
+[stat] tx 78/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 517039 | ovf 543 resync 788 | RSSI -57 | A -69.9 B -14.7 C -13.5 dBFS | -> 172.20.10.10 (mDNS) | lag 80 ms | ang -1 conf 0.11
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 4.0%
+!! clip C 1.0%
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 84/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 518586 | ovf 545 resync 790 | RSSI -60 | A -69.3 B -15.1 C -14.8 dBFS | -> 172.20.10.10 (mDNS) | lag 96 ms | ang -1 conf 0.00
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 78/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 520238 | ovf 547 resync 794 | RSSI -72 | A -69.3 B -15.1 C -14.8 dBFS | -> 172.20.10.10 (mDNS) | lag 48 ms | ang -1 conf 0.00
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 1.0%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 1.5%
+!! mic data mostly 0
+[stat] tx 80/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 522899 | ovf 549 resync 797 | RSSI -57 | A -69.2 B -15.6 C -14.4 dBFS | -> 172.20.10.10 (mDNS) | lag 16 ms | ang -1 conf 0.00
+!! mic data mostly 0
+!! clip B 5.5%
+!! mic data mostly 0
+!! clip B 5.1%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 2.5%
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 81/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 525673 | ovf 551 resync 800 | RSSI -56 | A -69.2 B -15.6 C -14.4 dBFS | -> 172.20.10.10 (mDNS) | lag 104 ms | ang -1 conf 0.00
+!! mic data mostly 0
+!! clip B 2.6%
+!! clip C 1.2%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 6.6%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 1.2%
+!! mic data mostly 0
+[stat] tx 79/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 528245 | ovf 554 resync 805 | RSSI -56 | A -70.5 B -13.5 C -14.2 dBFS | -> 172.20.10.10 (mDNS) | lag 64 ms | ang -1 conf 0.00
+!! clip B 7.9%
+!! mic data mostly 0
+[stat] tx 70/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 529438 | ovf 557 resync 808 | RSSI -65 | A -71.1 B -13.6 C -14.9 dBFS | -> 172.20.10.10 (mDNS) | lag 64 ms | ang -1 conf 0.00
+!! clip B 1.3%
+[stat] tx 68/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 529825 | ovf 560 resync 811 | RSSI -67 | A -71.1 B -13.6 C -14.9 dBFS | -> 172.20.10.10 (mDNS) | lag 48 ms | ang -1 conf 0.00
+!! clip B 1.7%
+!! clip B 1.6%
+!! clip B 1.2%
+[stat] tx 68/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 530573 | ovf 563 resync 814 | RSSI -59 | A -81.3 B -15.7 C -22.7 dBFS | -> 172.20.10.10 (mDNS) | lag 64 ms | ang -1 conf 0.00
+!! clip B 4.1%
+!! clip B 1.8%
+!! clip B 21.7%
+!! mic data mostly 0
+!! clip B 1.3%
+!! mic data mostly 0
+!! clip B 9.2%
+[stat] tx 68/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 532624 | ovf 566 resync 817 | RSSI -58 | A -81.3 B -15.7 C -22.7 dBFS | -> 172.20.10.10 (mDNS) | lag 16 ms | ang -1 conf 0.00
+!! clip B 2.5%
+!! clip B 1.6%
+!! clip B 9.2%
+!! clip C 1.3%
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 76/s rx 7/s | q-drop 0 net-drop 154 err 7 sat 534444 | ovf 568 resync 819 | RSSI -50 | A -68.8 B -11.9 C -18.1 dBFS | -> 172.20.10.10 (mDNS) | lag 16 ms | ang -1 conf 0.12
+!! clip B 7.6%
+!! clip B 3.7%
+!! clip B 2.3%
+!! clip B 1.1%
+[stat] tx 68/s rx 4/s | q-drop 0 net-drop 154 err 7 sat 535407 | ovf 572 resync 822 | RSSI -67 | A -68.8 B -11.9 C -18.1 dBFS | -> 172.20.10.10 (mDNS) | lag 112 ms | ang -1 conf 0.00
+!! clip B 1.6%
+!! clip B 1.3%
+!! clip B 3.4%
+!! clip B 2.4%
+!! clip B 2.2%
+[stat] tx 68/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 536304 | ovf 575 resync 825 | RSSI -64 | A -67.0 B -13.2 C -18.0 dBFS | -> 172.20.10.10 (mDNS) | lag 96 ms | ang -1 conf 0.00
+!! clip B 1.2%
+!! clip B 1.3%
+!! clip B 4.4%
+!! clip B 2.3%
+!! clip B 10.6%
+!! mic data mostly 0
+[stat] tx 70/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 538373 | ovf 578 resync 828 | RSSI -58 | A -67.0 B -13.2 C -18.0 dBFS | -> 172.20.10.10 (mDNS) | lag 0 ms | ang -1 conf 0.07
+!! clip B 16.7%
+!! mic data mostly 0
+!! clip B 3.7%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 3.1%
+!! mic data mostly 0
+!! clip B 1.1%
+!! mic data mostly 0
+!! clip B 1.1%
+[stat] tx 74/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 540927 | ovf 581 resync 832 | RSSI -72 | A -65.8 B -11.9 C -17.3 dBFS | -> 172.20.10.10 (mDNS) | lag 80 ms | ang -1 conf 0.00
+!! clip B 2.2%
+!! clip B 2.1%
+!! clip B 1.6%
+!! clip B 17.2%
+!! mic data mostly 0
+[stat] tx 72/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 542669 | ovf 584 resync 835 | RSSI -57 | A -67.3 B -12.2 C -16.3 dBFS | -> 172.20.10.10 (mDNS) | lag 96 ms | ang -1 conf 0.00
+!! mic data mostly 0
+!! clip C 1.7%
+!! mic data mostly 0
+!! clip C 1.1%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 1.7%
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 82/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 545424 | ovf 585 resync 837 | RSSI -57 | A -67.3 B -12.2 C -16.3 dBFS | -> 172.20.10.10 (mDNS) | lag 80 ms | ang -1 conf 0.00
+!! mic data mostly 0
+!! clip B 1.3%
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 80/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 547695 | ovf 588 resync 841 | RSSI -52 | A -68.8 B -13.4 C -13.2 dBFS | -> 172.20.10.10 (mDNS) | lag 48 ms | ang -1 conf 0.00
+!! clip B 7.6%
+!! mic data mostly 0
+!! clip C 1.1%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 4.6%
+!! clip C 1.1%
+!! mic data mostly 0
+!! clip C 1.1%
+!! mic data mostly 0
+!! clip B 1.6%
+!! mic data mostly 0
+[stat] tx 80/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 550777 | ovf 590 resync 844 | RSSI -53 | A -70.7 B -13.4 C -14.3 dBFS | -> 172.20.10.10 (mDNS) | lag 16 ms | ang -1 conf 0.00
+!! mic data mostly 0
+!! clip B 1.2%
+!! mic data mostly 0
+!! clip B 7.8%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 1.3%
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 78/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 553240 | ovf 593 resync 848 | RSSI -62 | A -70.7 B -13.4 C -14.3 dBFS | -> 172.20.10.10 (mDNS) | lag 80 ms | ang -1 conf 0.00
+!! clip B 2.5%
+!! clip B 2.5%
+!! clip B 1.6%
+!! clip B 7.7%
+!! clip C 1.6%
+!! mic data mostly 0
+!! mic data mostly 0
+[stat] tx 75/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 555244 | ovf 595 resync 850 | RSSI -64 | A -67.1 B -11.9 C -16.2 dBFS | -> 172.20.10.10 (mDNS) | lag 8 ms | ang -1 conf 0.00
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip C 1.1%
+!! mic data mostly 0
+!! clip B 1.1%
+!! clip C 1.1%
+!! mic data mostly 0
+[stat] tx 81/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 557419 | ovf 597 resync 853 | RSSI -57 | A -67.1 B -11.9 C -16.2 dBFS | -> 172.20.10.10 (mDNS) | lag 96 ms | ang -1 conf 0.00
+!! mic data mostly 0
+!! clip B 1.5%
+!! clip C 1.2%
+!! mic data mostly 0
+!! clip B 1.3%
+!! mic data mostly 0
+!! clip B 1.1%
+!! clip B 1.0%
+[stat] tx 72/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 559102 | ovf 600 resync 857 | RSSI -65 | A -70.6 B -14.6 C -14.7 dBFS | -> 172.20.10.10 (mDNS) | lag 0 ms | ang -1 conf 0.00
+!! clip B 2.5%
+!! clip B 5.2%
+!! clip C 1.1%
+!! mic data mostly 0
+!! clip B 3.2%
+!! clip C 1.0%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 1.1%
+!! clip C 1.2%
+!! mic data mostly 0
+!! clip C 1.0%
+!! mic data mostly 0
+[stat] tx 80/s rx 5/s | q-drop 0 net-drop 154 err 7 sat 561312 | ovf 602 resync 860 | RSSI -67 | A -74.4 B -12.3 C -15.9 dBFS | -> 172.20.10.10 (mDNS) | lag 80 ms | ang -1 conf 0.00
+!! clip C 1.1%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 19.5%
+!! clip C 1.2%
+!! mic data mostly 0
+!! clip B 2.0%
+!! mic data mostly 0
+!! clip B 8.4%
+!! clip C 1.3%
+!! mic data mostly 0
+[stat] tx 78/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 565041 | ovf 604 resync 863 | RSSI -65 | A -74.4 B -12.3 C -15.9 dBFS | -> 172.20.10.10 (mDNS) | lag 32 ms | ang -1 conf 0.00
+!! clip C 1.1%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 5.7%
+!! mic data mostly 0
+!! mic data mostly 0
+!! clip B 1.6%
+!! clip C 1.2%
+!! mic data mostly 0
+!! clip B 8.6%
+!! clip C 1.5%
+!! mic data mostly 0
+[stat] tx 82/s rx 6/s | q-drop 0 net-drop 154 err 7 sat 568171 | ovf 606 resync 866 | RSSI -65 | A -68.2 B -12.1 C -13.1 dBFS | -> 172.20.10.10 (mDNS) | lag 16 ms | ang -1 conf 0.00
+!! clip B 1.6%
+!! mic data mostly 0
+!! clip B 3.3%
+!! mic data mostly 0

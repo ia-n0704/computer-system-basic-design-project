@@ -256,6 +256,76 @@ def db(ms):
     return 10 * math.log10(ms + 1e-20)
 
 
+class Receiver:
+    """Audio packets in, result packets out. Shared by doa_server.py and calibrate.py."""
+
+    def __init__(self, sock, eng, calib=None):
+        self.sock, self.eng, self.calib = sock, eng, calib
+        self.expect = None       # next expected seq
+        self.pend = []           # packets waiting to fill one hop
+        self.peer = None
+        self.reset_stats()
+
+    def reset_stats(self):
+        self.st = dict(rx=0, lost=0, gaps=0, resync=0, bad=0, sat=0, hops=0, det=0, send_err=0,
+                       sq=np.zeros(3), n=0, proc=[])
+
+    def handle(self, data, addr):
+        """One UDP datagram. Returns the result dict (+ "sent" = angle sent to the ESP32) or None."""
+        st = self.st
+        pkt = parse_packet(data)
+        if pkt is None:
+            st["bad"] += 1
+            return None
+        seq, flags, x = pkt
+        self.peer = addr
+        st["rx"] += 1
+        gap = False
+        if self.expect is not None:
+            d = (seq - self.expect) & 0xFFFFFFFF
+            if d >= 0x80000000:                 # older than expected
+                if (self.expect - seq) & 0xFFFFFFFF <= 64:
+                    return None                 # late duplicate / reordered: drop
+                gap = True                      # sender restarted (seq went back)
+            elif d > 0:
+                st["lost"] += d
+                gap = True
+        if flags & FLAG_RESYNC:
+            st["resync"] += 1
+            gap = True
+        if gap and self.expect is not None:
+            st["gaps"] += 1
+            self.eng.reset_window()
+            self.pend = []
+        if flags & FLAG_SAT:
+            st["sat"] += 1
+        self.expect = (seq + 1) & 0xFFFFFFFF
+        st["sq"] += np.sum(x * x, axis=0)
+        st["n"] += x.shape[0]
+        self.pend.append(x)
+        if len(self.pend) * PKT_FRAMES < HOP:
+            return None
+        hop = np.concatenate(self.pend)
+        self.pend = []
+        t0 = time.perf_counter()
+        res = self.eng.push_hop(hop)
+        st["proc"].append(time.perf_counter() - t0)
+        st["hops"] += 1
+        if res is None:
+            return None
+        ang = res["angle"]
+        if ang >= 0 and self.calib is not None:
+            ang = int(round(self.calib(ang))) % 360
+        res["sent"] = ang
+        try:
+            self.sock.sendto(make_result(seq, ang, res["conf"]), self.peer)
+        except OSError:                         # Wi-Fi briefly down: keep running
+            st["send_err"] += 1
+        if res["detect"]:
+            st["det"] += 1
+        return res
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--port", type=int, default=UDP_PORT)
@@ -288,12 +358,8 @@ def main():
     sock.settimeout(0.5)
     print(f"[doa] listening on UDP {args.port}")
 
-    expect = None            # next expected seq
-    pend = []                # packets waiting to fill one hop
-    peer = None
-    last_seq = 0
-    st = dict(rx=0, lost=0, gaps=0, resync=0, bad=0, sat=0, hops=0, det=0, sq=np.zeros(3), n=0,
-              proc=[], t=time.monotonic())
+    rcv = Receiver(sock, eng, calib)
+    t_stat = time.monotonic()
     last = {"angle": -1, "conf": 0.0, "t": None}
 
     try:
@@ -304,62 +370,18 @@ def main():
                 data = None
             now = time.monotonic()
 
-            if data is not None:
-                pkt = parse_packet(data)
-                if pkt is None:
-                    st["bad"] += 1
-                else:
-                    seq, flags, x = pkt
-                    peer = addr
-                    st["rx"] += 1
-                    gap = False
-                    if expect is not None:
-                        d = (seq - expect) & 0xFFFFFFFF
-                        if d >= 0x80000000:                 # older than expected
-                            if (expect - seq) & 0xFFFFFFFF <= 64:
-                                continue                    # late duplicate / reordered: drop
-                            gap = True                      # sender restarted (seq went back)
-                        elif d > 0:
-                            st["lost"] += d
-                            gap = True
-                    if flags & FLAG_RESYNC:
-                        st["resync"] += 1
-                        gap = True
-                    if gap and expect is not None:
-                        st["gaps"] += 1
-                        eng.reset_window()
-                        pend = []
-                    if flags & FLAG_SAT:
-                        st["sat"] += 1
-                    expect = (seq + 1) & 0xFFFFFFFF
-                    last_seq = seq
-                    st["sq"] += np.sum(x * x, axis=0)
-                    st["n"] += x.shape[0]
-                    pend.append(x)
-                    if len(pend) * PKT_FRAMES >= HOP:
-                        hop = np.concatenate(pend)
-                        pend = []
-                        t0 = time.perf_counter()
-                        res = eng.push_hop(hop)
-                        st["proc"].append(time.perf_counter() - t0)
-                        st["hops"] += 1
-                        if res is not None:
-                            ang = res["angle"]
-                            if ang >= 0 and calib is not None:
-                                ang = int(round(calib(ang))) % 360
-                            if peer is not None:
-                                sock.sendto(make_result(last_seq, ang, res["conf"]), peer)
-                            if res["detect"]:
-                                st["det"] += 1
-                                last = {"angle": ang, "conf": res["conf"], "t": now}
-                                if log_w is not None:
-                                    lg = res["lags"]
-                                    log_w.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), ang, res["raw"],
-                                                    f"{res['conf']:.3f}", f"{lg[0]:+.2f}", f"{lg[1]:+.2f}",
-                                                    f"{lg[2]:+.2f}"])
-                                    log_f.flush()
+            res = rcv.handle(data, addr) if data is not None else None
+            if res is not None and res["detect"]:
+                last = {"angle": res["sent"], "conf": res["conf"], "t": now}
+                if log_w is not None:
+                    lg = res["lags"]
+                    log_w.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), res["sent"], res["raw"],
+                                    f"{res['conf']:.3f}", f"{lg[0]:+.2f}", f"{lg[1]:+.2f}",
+                                    f"{lg[2]:+.2f}"])
+                    log_f.flush()
 
-            if now - st["t"] >= STATS_S:
+            if now - t_stat >= STATS_S:
+                st, peer = rcv.st, rcv.peer
                 total = st["rx"] + st["lost"]
                 loss = 100.0 * st["lost"] / total if total else 0.0
                 lv = [db(v / st["n"]) if st["n"] else -999.0 for v in st["sq"]]
@@ -368,12 +390,12 @@ def main():
                 pmax = 1000 * max(pr) if pr else 0.0
                 age = f"{now - last['t']:.1f}s ago" if last["t"] is not None else "never"
                 print(f"[stat] rx {st['rx']} pkt  loss {loss:.1f}% ({st['lost']} lost, {st['gaps']} resets, "
-                      f"{st['resync']} esp-resync)  sat {st['sat']}  bad {st['bad']} | proc avg {pavg:.2f} "
+                      f"{st['resync']} esp-resync)  sat {st['sat']}  bad {st['bad']}  send-err {st['send_err']} | proc avg {pavg:.2f} "
                       f"max {pmax:.2f} ms/hop | A {lv[0]:.1f} B {lv[1]:.1f} C {lv[2]:.1f} dBFS | "
                       f"det {st['det']}  last {last['angle']} deg conf {last['conf']:.2f} ({age}) | "
                       f"peer {peer[0] + ':' + str(peer[1]) if peer else '-'}", flush=True)
-                st.update(rx=0, lost=0, gaps=0, resync=0, bad=0, sat=0, hops=0, det=0, sq=np.zeros(3), n=0,
-                          proc=[], t=now)
+                rcv.reset_stats()
+                t_stat = now
     except KeyboardInterrupt:
         print("\n[doa] stop")
     finally:

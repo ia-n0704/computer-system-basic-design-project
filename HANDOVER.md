@@ -262,7 +262,9 @@ Mic A·B·C ─I2S─▶ ESP32-S3 (mic3_stream)
 - mic3_doa `doaFrame()`과 같은 알고리즘을 numpy로 옮겼습니다:
   - FS 16000, NFFT 512, HOP 256(패킷 2개), Hann 창, 200~4000Hz
   - 세 쌍 GCC-PHAT, 0.25샘플 단위 지연, 360° 1° SRP
-  - 노이즈 플로어 + `TRIG_DB` 10dB, `CONF_MIN` 0.20
+  - 노이즈 플로어 + `TRIG_DB` 10dB, `CONF_MIN` 0.25 (`mic3_doa`는 0.20 그대로)
+    - 0.20 → 0.25로 올린 근거(`records/raw_logs/doa_log_20261203_024958.csv`): 137° 근처(±5°)에서 연속으로 나온 가짜 감지 81건 중 74건이 없어지고, 박수 감지는 A 8/9, B 4/5, C 7/9가 남습니다. 건수는 박수 횟수가 아니라 약 100ms마다 나오는 감지 행 수입니다.
+    - 남는 7건은 신뢰도가 0.25 이상이라 이 기준으로는 걸러지지 않습니다. 137° 소리의 출처는 확인하지 않았습니다.
   - 거리 18/18/20.5cm로 계산한 좌표, `LAG_MAX` ±11.75
 - 감지가 없어도 약 100ms마다 angle −1을 보냅니다. ESP32가 연결 상태를 알 수 있게 하는 것입니다.
 - **패킷 손실 처리:** seq가 끊기거나 ESP32가 I2S를 재시작하면(`FLAG_RESYNC`) 분석 창을 0으로 초기화합니다. mic3_doa의 재시작과 같습니다.
@@ -296,6 +298,7 @@ Mic A·B·C ─I2S─▶ ESP32-S3 (mic3_stream)
 - **맥에서 접속:** 맥은 핫스팟에 **IPv4 없이 IPv6로만** 붙습니다. 그래서 `172.20.10.x`로는 접속이 안 되고, **`ssh arduino@csaq-04.local`** 로 접속합니다. 복사도 같은 이름으로 scp를 씁니다(UNO Q에 rsync 없음, `unoq/README.md`).
 - **ESP32 → UNO Q:** ESP32는 IPv4로 붙으므로 UNO Q의 IPv4로 보냅니다(mDNS로 찾고, 실패하면 fallback).
 - **UNO Q 환경:** Debian, Python 3.13.5, numpy 2.5.5가 `~/venv`에 있습니다. sudo를 쓸 수 없어서 apt와 systemd는 쓰지 않습니다.
+  - **UNO Q 시계는 UTC입니다.** `doa_log_*.csv`의 파일 이름과 `time` 열은 한국 시각보다 9시간 느립니다(예: `20261203_024958` = 한국 시각 12월 3일 11:49:58). 맥에서 저장한 `mic3_stream_*.txt`는 한국 시각입니다.
   - 실행: `~/venv/bin/python3`
   - 부팅 시 자동 실행: `crontab -e`의 `@reboot`나 `nohup` (`unoq/README.md` 3장)
 

@@ -46,7 +46,10 @@ LAG_MARGIN = 2.0           # samples added to the longest chord delay (sound ben
 NANG = 360                 # 1 deg SRP grid
 TRIG_DB = 10.0             # frame energy above noise floor to run DOA
 REPORT_MS = 100            # result period
-CONF_MIN = 0.20            # drop estimates below this confidence
+CONF_MIN = 0.25            # drop estimates below this confidence (mic3_doa still uses 0.20)
+# 0.20 -> 0.25 from records/raw_logs/doa_log_20261203_024958.csv: removes 74 of the 81 false
+# detections in a row around 137 deg (+-5) and keeps the clap detections: A 8/9, B 4/5, C 7/9
+# (counted in ~100 ms report rows, not in single claps).
 STATS_S = 5.0              # console stats period
 
 HERE = os.path.dirname(os.path.abspath(__file__))

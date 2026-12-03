@@ -1,0 +1,81 @@
+❯ arduino-cli monitor -p /dev/cu.usbmodem2101 --fqbn esp32:esp32:esp32s3 -c baudrate=115200
+Monitor port settings:
+  baudrate=115200
+  bits=8
+  dtr=on
+  parity=none
+  rts=on
+  stop_bits=1
+
+Connecting to /dev/cu.usbmodem2101. Press CTRL-C to exit.
+% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 184296 (min 156856)
+[stat m3 z1] tx 126/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -41 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 14.98 cycle 16.17 proc 1.20 | udp-send 1.37 recv 0.22 | led 1.58 serial 3.89
+[ch] A -53.9 B -54.8 C -59.9 dBFS | raw clip A 0.00% B 0.00% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 188216 (min 156856)
+[stat m3 z1] tx 126/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -49 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 14.98 cycle 16.09 proc 1.14 | udp-send 1.21 recv 0.14 | led 1.58 serial 2.34
+[ch] A -59.8 B -61.1 C -60.3 dBFS | raw clip A 0.00% B 0.00% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 188216 (min 156856)
+[stat m3 z1] tx 124/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -52 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 14.97 cycle 16.13 proc 1.15 | udp-send 1.80 recv 0.27 | led 1.43 serial 2.15
+[ch] A -50.7 B -51.9 C -60.0 dBFS | raw clip A 0.00% B 0.00% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 186256 (min 156856)
+!! clip A 2.3%
+!! clip A 2.6%
+!! clip B 5.0%
+[stat m3 z1] tx 126/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -42 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 14.97 cycle 16.09 proc 1.13 | udp-send 1.71 recv 0.50 | led 1.62 serial 4.03
+[ch] A -55.5 B -55.4 C -59.6 dBFS | raw clip A 0.00% B 0.00% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 188216 (min 156856)
+[stat m3 z1] tx 126/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -34 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 14.97 cycle 16.11 proc 1.14 | udp-send 1.28 recv 0.44 | led 1.61 serial 2.32
+[ch] A -45.2 B -45.8 C -58.9 dBFS | raw clip A 0.55% B 0.56% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 188216 (min 156856)
+!! clip A 5.8%
+!! clip A 5.5%
+!! clip B 6.6%
+[stat m3 z1] tx 124/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -34 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 14.97 cycle 16.10 proc 1.13 | udp-send 1.41 recv 0.12 | led 1.41 serial 2.18
+[ch] A -48.7 B -50.1 C -60.0 dBFS | raw clip A 0.64% B 0.00% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 187236 (min 156856)
+[stat m3 z1] tx 126/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -49 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 14.97 cycle 16.11 proc 1.13 | udp-send 2.11 recv 0.30 | led 1.53 serial 4.05
+[ch] A -43.3 B -44.1 C -60.0 dBFS | raw clip A 0.61% B 0.74% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 188216 (min 156856)
+[stat m3 z1] tx 126/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -35 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 14.97 cycle 16.11 proc 1.14 | udp-send 1.23 recv 0.32 | led 1.53 serial 2.36
+[ch] A -60.8 B -61.8 C -60.2 dBFS | raw clip A 0.00% B 0.00% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stat m3 z1] tx 125/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -50 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 15.01 cycle 17.18 proc 2.34 | udp-send 1.26 recv 0.37 | led 1.55 serial 2.23
+[ch] A -51.0 B -52.7 C -59.2 dBFS | raw clip A 0.00% B 0.00% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 186256 (min 156856)
+!! clip A 4.9%
+!! clip B 4.7%
+[stat m3 z1] tx 125/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -33 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 13.96 cycle 16.40 proc 2.42 | udp-send 1.88 recv 0.10 | led 1.67 serial 4.64
+[ch] A -46.5 B -47.5 C -60.5 dBFS | raw clip A 0.58% B 0.53% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 187236 (min 156856)
+!! clip A 5.1%
+!! clip B 6.3%
+[stat m3 z1] tx 126/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -50 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 13.94 cycle 16.20 proc 2.36 | udp-send 1.47 recv 0.38 | led 1.67 serial 6.82
+[ch] A -45.9 B -46.4 C -60.6 dBFS | raw clip A 0.57% B 0.81% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 186256 (min 156856)
+[stat m3 z1] tx 125/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -34 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 13.98 cycle 16.37 proc 2.54 | udp-send 1.31 recv 0.36 | led 1.54 serial 3.97
+[ch] A -52.4 B -53.4 C -60.6 dBFS | raw clip A 0.00% B 0.00% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 186256 (min 156856)
+!! clip A 9.2%
+!! clip B 11.4%
+[stat m3 z1] tx 125/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -49 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 13.95 cycle 16.36 proc 2.50 | udp-send 1.31 recv 0.09 | led 1.64 serial 4.20
+[ch] A -53.3 B -54.1 C -60.8 dBFS | raw clip A 0.00% B 0.00% C 0.00% | zero A 0.00% B 0.00% C 0.01%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 187236 (min 156856)
+!! clip A 2.5%
+[stat m3 z1] tx 126/s rx 0/s held 0 | q-drop 0 net-drop 144 err 1 sat 0 | ovf 0 resync 0 (ovf 0 zero 0 other 0) short 0 | RSSI -34 txp 20.0 dBm | -> 172.20.10.10 (mDNS) | lag -1 ms | ang -1 conf 0.00
+[time] max ms (1 s): i2s-read 13.97 cycle 16.18 proc 2.31 | udp-send 1.26 recv 0.37 | led 1.77 serial 7.10
+[ch] A -42.0 B -43.0 C -60.4 dBFS | raw clip A 1.02% B 1.27% C 0.00% | zero A 0.00% B 0.00% C 0.00%
+[stack] min free B: audio 3096 net 2112 mdns 2248 loop 5396 | heap 188216 (min 156856)
+^C%

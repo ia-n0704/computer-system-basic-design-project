@@ -37,8 +37,18 @@ scp unoq/doa_server.py unoq/calibrate.py unoq/test_doa.py unoq/calib.example.jso
 ssh arduino@csaq-04.local
 cd ~/unoq
 ~/venv/bin/python3 test_doa.py                 # 0~355° 5° 간격. 마지막 줄이 PASS인지 확인
-~/venv/bin/python3 doa_server.py               # 서버 실행 (Ctrl+C로 종료)
-~/venv/bin/python3 doa_server.py --log         # 감지 결과를 doa_log_<시각>.csv로도 저장
+# 서버 실행 (Ctrl+C로 종료). 화면 출력과 감지 결과 CSV를 모두 파일로 남김
+~/venv/bin/python3 doa_server.py --log 2>&1 | tee -a ~/unoq/server_$(date -u +%Y%m%d_%H%M).log
+```
+
+실행할 때마다 파일 두 개가 `~/unoq`에 생깁니다. 이름의 시각은 둘 다 UTC입니다.
+- `server_<날짜_시각>.log`: 서버 화면 출력(`[stat]` 줄 포함). 처리 시간과 손실률은 여기에만 남습니다.
+- `doa_log_<날짜_시각>.csv`: 감지 결과(`--log`).
+
+측정이 끝나면 맥에서 가져와 기록에 넣습니다(저장소 루트에서).
+
+```sh
+scp 'arduino@csaq-04.local:~/unoq/server_*.log' 'arduino@csaq-04.local:~/unoq/doa_log_*.csv' records/raw_logs/
 ```
 
 **`test_doa.py` 결과 보는 법**

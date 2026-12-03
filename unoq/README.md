@@ -1,119 +1,89 @@
-# UNO Q 방향 계산 서버 (`unoq/`)
+# UNO Q 방향 계산 서버
 
-ESP32-S3(`mic3_stream`)가 Wi-Fi UDP로 보내는 마이크 3개의 소리를 받아서 방향을 계산합니다. 계산한 각도는 UDP로 ESP32에 돌려보냅니다. 알고리즘은 `mic3_doa`의 `doaFrame()`과 같습니다(GCC-PHAT + 360° SRP). 전체 구조는 `HANDOVER.md` 8장에 있습니다.
+현재 배포 경로: `/home/arduino/sound-compass/unoq`. 기존 `/home/arduino/unoq`는 원본으로 보존했다.
+UNO Q Linux에서 `/home/arduino/venv/bin/python3`를 사용한다. ESP32와 UNO Q는 직접 Wi-Fi UDP로 통신하며 PC나 인터넷은 데이터 경로에 필요하지 않다.
 
-| 파일 | 내용 |
-|---|---|
-| `doa_server.py` | 서버. UDP 4210에서 받고, 결과는 오디오를 보낸 주소로 돌려보냅니다. 거리·상수는 파일 맨 위 설정에 모여 있습니다 |
-| `test_doa.py` | 네트워크 없이 하는 자체 시험. 실측 배치로 잡음 소리를 합성해 여러 각도에서 추정 오차를 확인합니다 |
-| `calib.example.json` | 보정표 형식 예시입니다(값을 바꾸지 않는 항등표) |
-| `calib.json` | (직접 만듦) 착용 상태 보정표. 있으면 서버가 자동으로 적용합니다 |
+## 현재 네트워크
 
-UNO Q 환경: Debian, Python 3.13, numpy는 `~/venv`에 있습니다. **sudo를 쓸 수 없으므로** apt와 systemd는 쓰지 않습니다. 항상 `~/venv/bin/python3`로 실행합니다.
+- UNO Q AP: `SoundCompass-Q`, WPA2, 2.4GHz 채널 6
+- NetworkManager 연결 이름: `sound-compass-direct`
+- UNO Q 주소: `10.42.0.1/24`, mDNS: `csaq-04.local`
+- UDP 포트: 4210. ESP32가 보낸 주소로 결과를 돌려보낸다.
+- ESP32 비밀번호: Git 제외 파일 `mic3_stream/secrets.h`
+- 네트워크 설정 원본: Git 제외 `build/network-profile.json` (권한 600)
 
-## 1. 맥에서 복사
+새 UNO Q에서 설정할 때 기존 네트워크를 먼저 확인한다. `tools/setup_unoq_network.py`는 프로젝트 이름의 AP만 만들거나 수정하며 다른 프로필을 삭제하지 않는다. 실행에 필요한 JSON 키는 `connection`, `ssid`, `password`, `address`(`10.42.0.1/24`), `host`(`10.42.0.1`)다. 비밀번호 파일은 공개 저장소에 올리지 않는다.
 
-맥은 아이폰 핫스팟에 IPv6로만 붙습니다. 그래서 `172.20.10.x` 주소로는 접속이 안 되고, **`csaq-04.local`** 이름으로 접속합니다.
+## USB로 배포·실행
 
-UNO Q에는 rsync가 없고, sudo를 쓸 수 없어 설치도 안 됩니다. 그래서 scp로 필요한 파일만 나열해서 복사합니다.
-
-```sh
-# 저장소 루트에서 (처음 한 번: 폴더 만들기)
-ssh arduino@csaq-04.local mkdir -p unoq
-scp unoq/doa_server.py unoq/test_doa.py unoq/calib.example.json unoq/README.md arduino@csaq-04.local:~/unoq/
-```
-
-- **덮어쓰지 않는 파일:** 로그(`*.log`, `doa_log_*.csv`)는 UNO Q에서 만들어지므로 맥에서 보내지 않습니다.
-- **보정표:** `calib.json`은 새로 만들었거나 고쳤을 때만 따로 보냅니다.
-
-  ```sh
-  scp unoq/calib.json arduino@csaq-04.local:~/unoq/
-  ```
-
-## 2. 시험과 실행
+현재 ADB 장치 ID는 `1212224764`이다. 아래에서 `adb`가 PATH에 없으면 Mac의 `/Users/jw/Library/Android/sdk/platform-tools/adb`를 사용한다.
 
 ```sh
-ssh arduino@csaq-04.local
-cd ~/unoq
-~/venv/bin/python3 test_doa.py                 # 0~355° 5° 간격. 마지막 줄이 PASS인지 확인
-~/venv/bin/python3 doa_server.py               # 서버 실행 (Ctrl+C로 종료)
-~/venv/bin/python3 doa_server.py --log         # 감지 결과를 doa_log_<시각>.csv로도 저장
+adb -s 1212224764 shell mkdir -p /home/arduino/sound-compass/unoq /home/arduino/sound-compass/tools
+adb -s 1212224764 push unoq/doa_server.py unoq/test_doa.py unoq/test_receiver.py unoq/calibrate.py unoq/run-server.sh unoq/requirements.txt /home/arduino/sound-compass/unoq/
+adb -s 1212224764 push tools/install_unoq_service.py tools/setup_unoq_network.py /home/arduino/sound-compass/tools/
+adb -s 1212224764 shell /home/arduino/venv/bin/python3 /home/arduino/sound-compass/tools/install_unoq_service.py
+adb -s 1212224764 shell tail -n 10 /home/arduino/sound-compass/server.log
 ```
 
-**`test_doa.py` 결과 보는 법**
-- 기준: 마지막 줄이 `PASS`이고, 처리 시간이 hop(16ms)보다 훨씬 작아야 합니다.
-- 맥에서 numpy 2.0으로 돌린 결과:
-  - 1° 간격 360방향에서 최대 오차 1°
-  - 처리 시간 평균 0.04ms/hop
+현재 보드의 venv에는 NumPy가 설치되어 있다. 새 환경에서는 `python3 -m venv ~/venv`, `~/venv/bin/pip install -r requirements.txt`로 만든다.
 
-**서버 출력**
-- 시작할 때: 마이크 각도·반지름, 쌍별 최대 지연, 탐색 범위(±11.75), 보정표 사용 여부를 출력합니다.
-- 5초마다 `[stat]` 한 줄을 출력합니다:
+설치 스크립트는 기존 crontab을 백업·보존하고 `@reboot` 한 줄을 등록한다. `run-server.sh`는 `flock`으로 중복 실행을 막는다. 설치를 다시 실행해도 이미 실행 중인 프로세스의 코드가 교체되지는 않는다. 업데이트 후에는 실행 중인 프로젝트 서버 PID와 작업 디렉터리를 확인하고 해당 프로세스만 종료한 뒤 설치 스크립트를 다시 실행한다. 다른 프로젝트까지 종료하는 `pkill -f`는 사용하지 않는다.
 
-| 항목 | 의미 |
-|---|---|
-| `rx` | 받은 패킷 수. 정상은 5초에 약 625개(8ms마다 1개) |
-| `loss` | 빠진 패킷 비율. 손실이 생기면 분석 창을 0으로 초기화합니다 |
-| `esp-resync` | ESP32가 I2S를 재시작한 횟수 |
-| `sat` | int16 포화가 생긴 패킷 수 |
-| `proc` | hop 하나 처리 시간(평균/최대) |
-| `A/B/C dBFS` | HPF 후 채널별 레벨. 기준은 mic3_doa와 같습니다 |
-| `det` / `last` | 감지 횟수, 최근 각도와 신뢰도 |
-| `peer` | ESP32 주소 |
+등록 확인:
+```sh
+adb -s 1212224764 shell crontab -l
+adb -s 1212224764 shell systemctl is-active cron
+```
 
-ESP32 쪽 시리얼(921600)에는 1초마다 `[stat] tx .. rx .. | ... | -> 172.20.10.x (mDNS) | lag .. ms` 한 줄이 나옵니다.
-- `rx`가 0이면 결과가 오지 않는 것입니다. LED 0번이 파란색으로 깜빡입니다.
-- `(fallback)`이 보이면 mDNS로 `csaq-04.local`을 찾지 못해서 `secrets.h`의 `UNOQ_IP_FALLBACK`으로 보내는 중입니다. UNO Q에서 `hostname -I`로 실제 주소를 확인합니다.
+등록과 현재 실행은 확인했지만, 실제 전원 재부팅 후 자동 실행 시험 여부는 통합 기록을 따른다. 이 스크립트는 부팅 시 실행용이며 프로세스 장애 감시자는 아니다.
 
-## 3. 부팅 시 자동 실행 (sudo 없이)
+## 시험
 
-### crontab `@reboot`
+UNO Q에서:
+```sh
+cd /home/arduino/sound-compass/unoq
+/home/arduino/venv/bin/python3 -m unittest test_receiver.py
+/home/arduino/venv/bin/python3 test_doa.py --step 5
+```
+
+5° 간격 72개 합성 방향 시험은 지연 부호와 추정 알고리즘을 검증한다. 실제 모자의 회절·반사·마이크 오차를 포함한 정확도를 뜻하지 않는다. 한 hop은 16ms이며 계산 시간은 이 간격보다 작아야 한다.
+
+## 프로토콜과 고장 처리
+
+오디오: `SC | version:u8 | flags:u8 | seq:u32 | PCM:int16[128][3]` = 776바이트.
+결과: `SR | seq:u32 | angle:int16 | confidence:u8` = 9바이트. 모두 little-endian이다.
+
+`STREAM_GAIN`은 ESP와 서버가 같아야 한다. 현재 소스는 1배로, 원시 입력이 정상인데 4배 전송 증폭 때문에 큰 소리의 피크가 잘리는 현상을 줄인다. 2026-12-03 마지막 작업 시점에는 LED 납땜 수리로 ESP가 분리되어 1배 펌웨어 업로드가 보류됐다. 실제 ESP와 UNO Q는 모두 4배이며 지연 개선은 적용된 상태다. 다음 배포에서 ESP 업로드 성공을 확인한 뒤 서버도 1배로 교체한다.
+
+- 플래그: 1 I2S 재시작, 2 int16 포화, 4 원시 샘플 클리핑, 8 상수/누락 채널.
+- 각도 0..359는 방향, -1은 유효한 방향 없음, -2는 오디오 무효다.
+- 신뢰도는 0..100. 방향은 최소 25 이상에서만 전송·표시한다.
+- 패킷 누락·재시작·장시간 중단 시 분석 창과 누적 상관을 함께 초기화한다. 새 분석 창이 채워진 후 계산한다.
+- 포화·클리핑·상수 채널은 계산하지 않고 -2로 이전 방향 표시를 지운다.
+- ESP32는 발신 주소·길이·값 범위·시퀀스·300ms 신선도를 검사한다.
+- ESP32 대기 큐는 8패킷(64ms)이며 송신이 수음을 막지 않는다.
+- 방향 결과 전송 간격은 32ms(2 hop)다. 패킷이 끊겨 분석 창을 채우지 못해도, 유효한 패킷을 받는 동안에는 실제 경과 시간 기준 약 100ms마다 상태를 응답한다. 분석 창이 불완전할 때는 -2로 이전 방향을 지우며 방향을 추측하지 않는다.
+
+ESP32 상태 로그의 `rtt`는 해당 시퀀스의 실제 송신부터 응답 수신까지 걸린 시간(UNO Q 계산 포함)이다. `reply-age`는 마지막 응답을 받은 뒤의 경과 시간, `lag`는 현재 오디오와 마지막 응답의 시퀀스 차이이므로 결과 전송 주기도 포함한다. `rtt`만으로 소리가 난 순간부터 LED가 보일 때까지의 전체 지연을 판단하지 않는다. `rejected-res`는 오래됐거나 순서가 맞지 않는 결과를 거부한 수다. `link-lost`는 마지막 카운터 초기화 이후 3초 응답 부재 상태에 들어간 횟수다.
+
+정상 방향 모드에서는 파란 위치 표시와 통신 경고 깜빡임을 사용하지 않는다. 초록색은 새 방향을 받으면 바로 갱신하고, 유효한 새 방향이 없으면 최대 1.5초 유지한다. 3초 이상 유효한 응답이 없으면 표시를 끄고 `[link]` 로그와 `link-lost` 카운터로 기록한다. 수동 `l` 색상 시험에는 마지막 LED의 파란색 시험 단계가 남아 있다. 파란 표시 제거는 ESP 재업로드 후 적용된다.
+
+5초마다 출력하는 `[stat]`에서 `rx`는 약 625패킷, `loss`는 누락 비율, `invalid`는 무효 오디오, `proc`는 hop 계산 시간이다. `det`는 방향 판정 횟수이고 `last`는 최근 판정이다. 마이크 바로 앞의 큰 박수나 접촉 충격은 포화되어 제외될 수 있다.
+
+로그:
+- 서버 상태: `/home/arduino/sound-compass/server.log`
+- 방향 기록: `/home/arduino/sound-compass/unoq/doa_log_*.csv`
+- PCM 음성 자체는 기본 서버가 저장하지 않는다.
+- 로그는 자동 순환하지 않으므로 장기 사용 시 보관·정리 정책을 추가한다.
+
+## 실제 방향 보정
+
+`calibrate.py`는 보드에 있던 원본을 가져와 현재 서버의 수신·계산 코드를 공유하도록 유지했다. 기존 서버를 종료한 뒤 터미널에서 실행하면 12방향을 안내한다. UDP 4210을 동시에 사용하는 서버 두 개는 실행할 수 없다.
 
 ```sh
-crontab -e
+cd /home/arduino/sound-compass/unoq
+/home/arduino/venv/bin/python3 calibrate.py
 ```
 
-맨 아래에 한 줄을 추가합니다. 경로는 절대 경로로 씁니다(`arduino` 사용자의 홈은 `/home/arduino`).
-
-```
-@reboot sleep 20 && cd /home/arduino/unoq && /home/arduino/venv/bin/python3 -u doa_server.py --log >> /home/arduino/unoq/doa_server.log 2>&1
-```
-
-- `sleep 20`: 네트워크가 올라올 때까지 기다립니다.
-- `-u`: 출력이 버퍼에 쌓이지 않고 로그 파일에 바로 기록됩니다.
-- **로그 위치**
-  - 서버 출력: `~/unoq/doa_server.log`
-  - 감지 결과 CSV: `~/unoq/doa_log_<시각>.csv`
-- 확인: `crontab -l`로 등록을 보고, 재부팅한 뒤 `tail -f ~/unoq/doa_server.log`로 출력을 봅니다.
-- 끄기: `crontab -e`에서 그 줄을 지우고, `pkill -f doa_server.py`로 실행 중인 서버를 끝냅니다.
-- **cron 동작 확인:** cron 데몬이 동작해야 `@reboot`가 실행됩니다. `command -v crontab`과 `systemctl is-active cron`(조회만이라 sudo 불필요)으로 확인합니다. cron이 없으면 아래 nohup 방법을 씁니다.
-
-### nohup (지금 바로 백그라운드로)
-
-```sh
-cd ~/unoq
-nohup ~/venv/bin/python3 -u doa_server.py --log >> doa_server.log 2>&1 &
-tail -f doa_server.log          # 보기 (Ctrl+C는 tail만 끝냄)
-pkill -f doa_server.py          # 서버 끝내기
-```
-
-nohup으로 띄운 서버는 SSH 접속을 끊어도 계속 돕니다. 다만 재부팅하면 다시 띄워야 합니다.
-
-## 4. 보정표 (`calib.json`)
-
-착용 상태에서는 모자를 돌아가는 소리 때문에 측정각이 실제 방향과 어긋납니다. 2026-12-02 착용하지 않은 상태로 박수를 친 결과:
-
-| 박수 방향 | 측정각 | 기대각 |
-|---|---|---|
-| A | 13~17° | 0° |
-| B | 116~122° | 115.7° |
-| C | 195~203° | 231.4° |
-
-보정표 만드는 법:
-1. 모자를 쓴 상태에서 30° 간격 12방향, 50cm 거리에서 방향당 5회씩 박수를 칩니다.
-2. `doa_server.py --log`의 CSV에서 `raw_angle`(보정 전 각도)을 방향별로 모읍니다.
-3. 방향마다 측정각 5개를 평균해 `[측정각, 실제각]` 한 쌍을 만듭니다. 0/360 근처는 원형 평균으로 냅니다.
-4. 12쌍을 `calib.json`에 넣습니다. 형식은 `calib.example.json`과 같습니다.
-5. 서버를 다시 시작합니다.
-
-보정은 원 위에서 선형보간합니다(0°/360° 경계를 넘어 이어짐). 측정각이 같은 쌍이 여러 개 있으면 보간이 꼬이므로 방향마다 한 쌍만 넣습니다.
+Mic B를 정면으로 쓰고 A의 착용자 기준 좌우를 입력한다. 방향마다 50cm 거리에서 박수를 5번 친다. 측정 CSV는 보존한다. 중단·샘플 부족·뒤집힌 보정 순서·중복 측정각이면 기존 `calib.json`을 덮어쓰지 않는다. 정상 보정표도 기존 파일을 백업한 뒤 원자적으로 교체한다. 완료 후 서버를 다시 시작해야 보정이 적용된다. 이번 통합에서 실제 착용 보정은 아직 하지 않았다.

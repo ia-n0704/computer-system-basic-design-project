@@ -1,41 +1,68 @@
 # 소리나침반 모자 (Sound Compass Cap)
 
-소리를 듣기 어려운 사람이 **소리가 나는 방향을 빛으로** 알 수 있게 하는 모자.
-2026 컴퓨터시스템기초설계 4조 프로젝트.
+소리 방향을 LED로 표시하는 2026 컴퓨터시스템기초설계 4조 프로젝트.
 
-ESP32-S3 SuperMini + INMP441 마이크 3개 + WS2812B LED 41개 + 3.7V 리튬폴리머 배터리
+> **현재 실기 모드:** 납땜 수정 후 사용자 요청으로 `LED_SOLID_WHITE_TEST=0` — UNO Q가 계산한 방향을 GPIO4의 WS2812B에 표시한다. 실물은 약 30개까지 점등된다고 확인했으며, 좌표는 전체 41개 배치(A=0, B=20, C=40)를 유지한다. 아직 켜지지 않는 C 쪽 구간은 방향이 계산되어도 빛으로 보이지 않을 수 있다. 전체 흰색 시험은 `mic3_stream/config.h`에서 이 값을 1로 바꾼 뒤 다시 빌드·업로드한다.
 
-## 동작
+현재 실행 경로는 **ESP32-S3 `mic3_stream` → Arduino UNO Q `unoq/doa_server.py` → ESP32 LED 41개**다. UNO Q의 Linux/Python이 GCC-PHAT와 SRP로 방향을 계산한다. PC는 개발·USB 전원용이며, 데이터 중계에는 필요하지 않다.
 
-1. 마이크 3개를 모자에 본드로 고정했다. 구멍 중심 간 실측 직선거리는 A–B 18cm, B–C 18cm, C–A 20.5cm이다. 펌웨어가 이 세 거리로 좌표를 계산하고, 무게중심에서 본 각도는 A 0°, B 약 115.7°, C 약 231.4°이다.
-2. I2S0(마스터)가 A·B를 스테레오로, I2S1(슬레이브)이 같은 SCK/WS를 점퍼로 받아 C를 읽는다. 세 마이크가 같은 순간에 샘플링된다 (16 kHz).
-3. 세 쌍(A-B, A-C, B-C)의 GCC-PHAT 상관을 구하고, 360°를 1° 간격으로 훑어 가장 잘 맞는 방향을 고른다.
-4. LED 0·20·40번이 각각 A·B·C 위치다. 0~20번은 0°~B 각도, 20~40번은 B 각도~C 각도에 선형으로 대응한다 (LED 하나 약 5.8°). C→A 구간(약 231°~360°)은 LED가 없어 가까운 끝을 빨간색으로 켠다.
+## 현재 연결 (2026-12-03 사용자 확인)
 
-**무선 구조 (2026-12-03):** ESP32-S3(`mic3_stream`)는 소리를 Wi-Fi UDP로 보낸다. Arduino UNO Q(`unoq/doa_server.py`)가 같은 방법으로 방향을 계산해 돌려보내면 ESP32가 LED에 표시한다. 자세한 내용은 `HANDOVER.md` 8장에 있다.
+| 신호 | ESP32 GPIO | 연결 |
+|---|---|---|
+| SCK 출력 / 슬레이브 입력 | 15 / 16 | 15↔16 점퍼, 세 마이크 SCK 공통 |
+| WS 출력 / 슬레이브 입력 | 5 / 6 | 5↔6 점퍼, 세 마이크 WS 공통 |
+| A·B SD | 2 | A·B 데이터 공용 |
+| C SD | 1 | C 데이터 |
+| LED DIN | 4 | WS2812B 41개 |
+
+핀과 LED 개수는 [`mic3_stream/config.h`](mic3_stream/config.h)에 모았다. L/R은 A=GND, B=3.3V, C=GND 기준이다.
+
+마이크 배치는 저장소의 실측값 AB=18cm, BC=18cm, CA=20.5cm를 사용한다. A=0°, B≈115.7°, C≈231.4°. LED는 A(0번)→B(20번)→C(40번) 순서이며 사용자도 이 배치를 확인했다. 소리 방향 주변 최대 5개가 초록색으로 켜진다. C→A 사이에는 LED가 없어 가까운 끝을 빨갛게 표시한다. 감지된 방향이 없거나 표시 유지 시간이 끝나면 모두 꺼진다. 파란 위치 표시와 통신 경고 깜빡임은 제거했다. 결과 통신이 3초 끊기면 표시를 끄고 시리얼 로그에만 기록한다.
+
+**배포 상태:** 현재 소스에는 파란 표시 제거와 전송 증폭 4→1배 개선이 포함되어 있다. LED 납땜 수리로 ESP가 분리되어 이 두 변경은 장비 업로드 전이다. 실제 ESP·UNO Q는 모두 4배이며 응답 간격 32ms 등 지연 개선은 적용됐다. 다음 배포에서 ESP 업로드 성공을 확인한 뒤 UNO Q 서버도 같은 1배 소스로 교체한다.
+
+## 무선 통신과 빌드
+
+UNO Q가 `SoundCompass-Q`라는 WPA2 AP를 열고 `10.42.0.1:4210/UDP`에서 수신한다. ESP32는 16kHz 3채널을 128프레임씩 전송한다. 비밀번호는 Git에서 제외한 `mic3_stream/secrets.h`에만 넣는다. 새 장비 설치는 [`unoq/README.md`](unoq/README.md)를 따른다.
+
+현재 연결한 보드는 **ESP32-S3, flash 16MB, USB-UART(CH343)**다. USB CDC를 켜면 현재 UART 모니터 설정과 맞지 않는다. PSRAM은 사용하지 않는다.
+
+```sh
+cp mic3_stream/secrets.example.h mic3_stream/secrets.h  # 최초 설정 때만, 비밀번호 수정
+arduino-cli lib install "Adafruit NeoPixel"
+arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=default,FlashSize=16M,PSRAM=disabled --build-path /private/tmp/sound-compass-unoq-build mic3_stream
+arduino-cli upload -p /dev/cu.usbmodem57640397601 --fqbn esp32:esp32:esp32s3:CDCOnBoot=default,FlashSize=16M,PSRAM=disabled --input-dir /private/tmp/sound-compass-unoq-build mic3_stream
+```
+
+이 Mac/CH343 조합에서는 일반 esptool 쓰기가 checksum/invalid-format 오류로 실패했다. 성공한 대체 업로드 명령과 원본 백업 위치는 [`records/unoq-integration-20261203.md`](records/unoq-integration-20261203.md)를 본다. 다른 보드에는 flash 크기와 USB 설정을 그대로 적용하지 않는다.
+
+LED 전송은 전체 프레임을 담는 ESP32-S3 RMT DMA를 사용한다.
+
+시리얼 921600bps, DTR/RTS=false. `l`은 12초 LED 출력 시험(첫 칸 빨강→가운데 초록→마지막 파랑→41개 약한 흰색), `0` Wi-Fi 끄기, `1` 연결만 유지, `2` 저전력 송신, `3` 정상 송신, `z` 무음 데이터 재시작 기능 전환이다. LED 시험 중에도 마이크와 UNO Q 계산은 계속된다.
+
+## 검증
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r unoq/requirements.txt
+.venv/bin/python -m unittest discover -s unoq -p 'test_receiver.py'
+.venv/bin/python unoq/test_doa.py --step 5
+c++ -std=c++17 -O2 -Wall -Wextra test/test_result_guard.cpp -o /private/tmp/test-soundcap-result
+/private/tmp/test-soundcap-result
+```
+
+합성 방향 시험은 알고리즘과 좌표 부호 검증이며 실제 모자의 각도 정확도 시험을 대신하지 않는다. 실제 동작 결과와 남은 확인 사항은 통합 기록에 별도로 적는다.
 
 ## 폴더
 
-| 폴더 | 내용 |
+| 경로 | 용도 |
 |---|---|
-| `mic3_doa/` | **메인 펌웨어** (ESP32 단독으로 방향 계산) |
-| `mic3_stream/` | 무선 구조의 ESP32 쪽: 마이크 3개를 UDP로 UNO Q에 보내고 돌아온 각도를 LED로 표시 (`secrets.example.h` → `secrets.h`) |
-| `unoq/` | 무선 구조의 UNO Q 쪽: 방향 계산 서버 `doa_server.py`, 합성 시험 `test_doa.py`, 실행 방법 `README.md` |
-| `mic3_test/` | 3채널 동기 수음 검증 스케치, 배선 문서 `MIC3_SETUP.md` |
-| `board_test/`, `esp32s3_supermini_test/` | 보드 기본 점검 |
-| `led_test/` | LED 스트립 단독 테스트 |
-| `load_test/`, `mic_diag/`, `mic_watch/` | 마이크 선 진단 (부하, 출력 세기, 토글 수) |
-| `records/` | 측정값·문제 이력·배선표·감시 기록 (CSV), 원본 시리얼 로그 |
-| `tools/serial_monitor.ps1` | Windows 시리얼 모니터 |
-| `HANDOVER.md` | 인수인계: 현재 상태, 주의사항, 남은 작업 |
-
-## 빌드
-
-```sh
-F=esp32:esp32:esp32s3:CDCOnBoot=cdc,USBMode=hwcdc,UploadMode=default,FlashSize=4M,PSRAM=enabled
-arduino-cli lib install "Adafruit NeoPixel"
-arduino-cli compile --fqbn $F mic3_doa
-arduino-cli upload -p <포트> --fqbn $F mic3_doa
-```
-
-시리얼은 921600 bps. 배선은 `mic3_test/MIC3_SETUP.md`, 현재 상태와 주의사항은 `HANDOVER.md`를 본다.
+| `mic3_stream/` | 현재 ESP32 펌웨어: 동기 수음·전송·방향 LED |
+| `unoq/` | 현재 UNO Q 계산 서버·수신 회귀 시험·방향 보정 도구 |
+| `tools/` | UNO Q AP/자동 실행 설치, UART 기록, 업로드 전송 보완 |
+| `test/` | ESP32 결과 신선도·값 범위 검증 |
+| `mic3_doa/` | 보관한 ESP32 단독 계산 버전, 이전 GPIO 설정 |
+| `mic3_test/`, `sd_dump/`, `sd_sweep/`, 기타 진단 폴더 | 과거 하드웨어 시험. 현재 배선에 맞추기 전 업로드하지 않는다 |
+| `records/` | 배선·실측·통합 검수 기록 |
+| `HANDOVER.md` | 최신 상태 안내와 기존 문제 해결 이력 |

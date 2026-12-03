@@ -272,7 +272,7 @@ Mic A·B·C ─I2S─▶ ESP32-S3 (mic3_stream)
   - 거리 18/18/20.5cm로 계산한 좌표, `LAG_MAX` ±11.75
 - 감지가 없어도 약 100ms마다 angle −1을 보냅니다. ESP32가 연결 상태를 알 수 있게 하는 것입니다.
 - **패킷 손실 처리:** seq가 끊기거나 ESP32가 I2S를 재시작하면(`FLAG_RESYNC`) 분석 창을 0으로 초기화합니다. mic3_doa의 재시작과 같습니다.
-- **보정:** `unoq/calib.json`([측정각, 실제각] 쌍)이 있으면 원 위에서 선형보간한 각도를 보냅니다. 착용 상태 12방향 박수로 채울 예정입니다(7장 1번).
+- **보정:** `unoq/calib.json`([측정각, 실제각] 쌍)이 있으면 원 위에서 선형보간한 각도를 보냅니다. 착용 상태 12방향 박수로 채울 예정입니다(7장 1번). 측정과 저장은 `unoq/calibrate.py`가 안내합니다(`unoq/README.md` 4장).
 - 5초마다 처리 시간, 패킷 손실률, 채널별 레벨, 최근 각도를 출력합니다. `--log`를 주면 감지 결과를 CSV로 저장합니다.
 - 시험(`unoq/test_doa.py`): 실측 배치로 잡음 소리를 합성해 실제 패킷으로 인코딩·디코딩한 뒤 넣습니다.
   - 맥 결과: 360방향(1° 간격)에서 최대 오차 1°, 소리 −50 dBFS에서도 최대 1°
@@ -315,7 +315,7 @@ Mic A·B·C ─I2S─▶ ESP32-S3 (mic3_stream)
 
    ```sh
    ssh arduino@csaq-04.local mkdir -p unoq
-   scp unoq/doa_server.py unoq/test_doa.py unoq/calib.example.json unoq/README.md arduino@csaq-04.local:~/unoq/
+   scp unoq/doa_server.py unoq/calibrate.py unoq/test_doa.py unoq/calib.example.json unoq/README.md arduino@csaq-04.local:~/unoq/
    ssh arduino@csaq-04.local 'cd ~/unoq && ~/venv/bin/python3 test_doa.py'
    ```
 4. UNO Q에서 `doa_server.py`를 실행합니다.

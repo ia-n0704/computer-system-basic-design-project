@@ -6,8 +6,9 @@ ESP32-S3(`mic3_stream`)가 Wi-Fi UDP로 보내는 마이크 3개의 소리를 �
 |---|---|
 | `doa_server.py` | 서버. UDP 4210에서 받고, 결과는 오디오를 보낸 주소로 돌려보냅니다. 거리·상수는 파일 맨 위 설정에 모여 있습니다 |
 | `test_doa.py` | 네트워크 없이 하는 자체 시험. 실측 배치로 잡음 소리를 합성해 여러 각도에서 추정 오차를 확인합니다 |
+| `calibrate.py` | 착용 상태 방향 보정. 12방향 박수를 안내하고 `calib.json`을 만듭니다(4장) |
 | `calib.example.json` | 보정표 형식 예시입니다(값을 바꾸지 않는 항등표) |
-| `calib.json` | (직접 만듦) 착용 상태 보정표. 있으면 서버가 자동으로 적용합니다 |
+| `calib.json` | (`calibrate.py`가 만듦) 착용 상태 보정표. 있으면 서버가 자동으로 적용합니다 |
 
 UNO Q 환경: Debian, Python 3.13, numpy는 `~/venv`에 있습니다. **sudo를 쓸 수 없으므로** apt와 systemd는 쓰지 않습니다. 항상 `~/venv/bin/python3`로 실행합니다.
 
@@ -20,7 +21,7 @@ UNO Q에는 rsync가 없고, sudo를 쓸 수 없어 설치도 안 됩니다. 그
 ```sh
 # 저장소 루트에서 (처음 한 번: 폴더 만들기)
 ssh arduino@csaq-04.local mkdir -p unoq
-scp unoq/doa_server.py unoq/test_doa.py unoq/calib.example.json unoq/README.md arduino@csaq-04.local:~/unoq/
+scp unoq/doa_server.py unoq/calibrate.py unoq/test_doa.py unoq/calib.example.json unoq/README.md arduino@csaq-04.local:~/unoq/
 ```
 
 - **덮어쓰지 않는 파일:** 로그(`*.log`, `doa_log_*.csv`)는 UNO Q에서 만들어지므로 맥에서 보내지 않습니다.
@@ -109,11 +110,44 @@ nohup으로 띄운 서버는 SSH 접속을 끊어도 계속 돕니다. 다만 �
 | B | 116~122° | 115.7° |
 | C | 195~203° | 231.4° |
 
-보정표 만드는 법:
-1. 모자를 쓴 상태에서 30° 간격 12방향, 50cm 거리에서 방향당 5회씩 박수를 칩니다.
-2. `doa_server.py --log`의 CSV에서 `raw_angle`(보정 전 각도)을 방향별로 모읍니다.
-3. 방향마다 측정각 5개를 평균해 `[측정각, 실제각]` 한 쌍을 만듭니다. 0/360 근처는 원형 평균으로 냅니다.
-4. 12쌍을 `calib.json`에 넣습니다. 형식은 `calib.example.json`과 같습니다.
-5. 서버를 다시 시작합니다.
+### 만드는 법: `calibrate.py`
+
+모자를 **Mic B가 정면**에 오게 쓰고, UNO Q에서 실행합니다. 박수 칠 사람이 한 명 더 있으면 편합니다.
+
+```sh
+ssh arduino@csaq-04.local
+cd ~/unoq
+pkill -f doa_server.py                # 서버가 돌고 있으면 먼저 끕니다 (같은 UDP 4210을 씀)
+~/venv/bin/python3 calibrate.py
+```
+
+1. `착용자 기준 Mic A는 왼쪽(L)/오른쪽(R)?`에 `l` 또는 `r`로 답합니다.
+2. `[3/12] 2시 방향 50cm에서 박수 5번 → Enter`처럼 12시부터 11시까지 차례로 안내합니다. 시계는 위에서 본 착용자 기준입니다(12시 = 정면, 3시 = 오른쪽).
+3. **Enter를 먼저 누르고**, `지금 박수!`가 나오면 6초 안에 박수를 5번 칩니다.
+4. 감지가 3개 미만이면 다시(`r`)나 건너뛰기(`s`)를 고릅니다.
+5. 끝나면 표를 출력하고 저장합니다. 그다음 `doa_server.py`를 다시 시작하면 적용됩니다.
+
+| 저장 파일 (`~/unoq`) | 내용 |
+|---|---|
+| `calib.json` | 새 보정표. 서버가 읽습니다 |
+| `calib_<날짜_시각>.json` | 기존 `calib.json`의 백업 |
+| `calib_<날짜_시각>.csv` | 기록용 표(실제·측정 각도, 오차, 감지 수, 감지 각도 전체). 파일 이름의 시각은 UTC입니다 |
+
+맥으로 가져와 기록에 넣습니다(저장소 루트에서).
+
+```sh
+scp 'arduino@csaq-04.local:~/unoq/calib_*.csv' records/
+scp arduino@csaq-04.local:~/unoq/calib.json unoq/
+```
+
+**계산 방법**
+- 실제 각도(마이크 좌표계) = B 각도(115.7°) ± 시계각. A가 왼쪽이면 +, 오른쪽이면 −입니다.
+- 측정 각도 = 6초 동안 감지된 보정 전 각도의 원형 중앙값. 가짜 감지가 몇 개 섞여도 덜 흔들립니다.
+- 감지 수는 박수 횟수가 아니라 약 100ms마다 나오는 감지 결과의 수입니다.
+
+**알아 둘 점**
+- 실행 중에도 ESP32에 결과를 돌려보내므로 LED가 동작합니다. 이때 LED 각도는 보정 전 값입니다.
+- Ctrl+C로 중단하거나 측정한 방향이 3개 미만이면 CSV만 저장하고 `calib.json`은 바꾸지 않습니다.
+- 이웃한 방향의 측정각이 같거나 순서가 뒤집히면 경고합니다. 그 구간은 보정이 꼬이므로 다시 재는 것이 좋습니다.
 
 보정은 원 위에서 선형보간합니다(0°/360° 경계를 넘어 이어짐). 측정각이 같은 쌍이 여러 개 있으면 보간이 꼬이므로 방향마다 한 쌍만 넣습니다.

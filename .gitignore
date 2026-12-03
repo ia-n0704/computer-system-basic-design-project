@@ -2,3 +2,6 @@ __pycache__/
 build/
 .DS_Store
 tools/arduino-cli/
+mic3_stream/secrets.h
+unoq/*.log
+unoq/doa_log_*.csv

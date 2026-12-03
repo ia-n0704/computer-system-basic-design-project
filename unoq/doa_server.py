@@ -32,7 +32,7 @@ FS = 16000                 # Hz
 NFFT = 512                 # analysis window (32 ms)
 HOP = 256                  # window step = 2 packets (16 ms)
 PKT_FRAMES = 128           # frames per audio packet
-STREAM_GAIN = 4.0          # must match mic3_stream: int16 = HPF output x 32768 x gain
+STREAM_GAIN = 1.0          # must match mic3_stream; keep headroom for clap/voice peaks
 
 SOUND_C = 343.0            # m/s
 D_AB_CM = 18.0             # measured hole-center chords (mics glued on the cap, 2026-12-02)
@@ -45,7 +45,8 @@ LAG_STEP = 0.25            # samples
 LAG_MARGIN = 2.0           # samples added to the longest chord delay (sound bends around the cap)
 NANG = 360                 # 1 deg SRP grid
 TRIG_DB = 10.0             # frame energy above noise floor to run DOA
-REPORT_MS = 100            # result period
+REPORT_MS = 32             # direction result period: two 16ms hops
+HEARTBEAT_MS = 100         # wall-clock liveness even when no full audio window is available
 CONF_MIN = 0.25            # drop estimates below this confidence (mic3_doa still uses 0.20)
 # 0.20 -> 0.25 from records/raw_logs/doa_log_20261203_024958.csv: removes 74 of the 81 false
 # detections in a row around 137 deg (+-5) and keeps the clap detections: A 8/9, B 4/5, C 7/9
@@ -59,6 +60,9 @@ PKT_VERSION = 1
 FLAG_RESYNC = 0x01         # ESP32 restarted I2S before this packet: stream discontinuity
 FLAG_SAT = 0x02            # int16 saturation in this packet
 FLAG_CLIP = 0x04           # raw sample near full scale in this packet
+FLAG_BAD_AUDIO = 0x08      # constant/missing raw channel; never estimate a direction
+KNOWN_FLAGS = FLAG_RESYNC | FLAG_SAT | FLAG_CLIP | FLAG_BAD_AUDIO
+STREAM_TIMEOUT_S = 1.0
 HDR = struct.Struct("<2sBBI")
 RES = struct.Struct("<2sIhB")
 PKT_BYTES = HDR.size + PKT_FRAMES * 3 * 2          # 776
@@ -106,11 +110,20 @@ class Calibration:
     """Measured angle -> true angle, linear interpolation on the circle (0/360 wrap)."""
 
     def __init__(self, pairs):
-        pts = sorted(((float(m) % 360.0, float(a) % 360.0) for m, a in pairs), key=lambda p: p[0])
+        pts = [(float(m), float(a)) for m, a in pairs]
+        if not all(math.isfinite(m) and math.isfinite(a) for m, a in pts):
+            raise ValueError("calibration angles must be finite")
+        pts = sorted(((m % 360.0, a % 360.0) for m, a in pts), key=lambda p: p[0])
         if not pts:
             raise ValueError("calibration needs at least one pair")
         self.meas = [p[0] for p in pts]
         self.act = [p[1] for p in pts]
+        if len(set(self.meas)) != len(self.meas):
+            raise ValueError("duplicate measured calibration angle")
+        if len(pts) > 1:
+            spans = [(self.act[(i + 1) % len(pts)] - self.act[i]) % 360 for i in range(len(pts))]
+            if any(s == 0 for s in spans) or not math.isclose(sum(spans), 360.0, abs_tol=1e-6):
+                raise ValueError("calibration must preserve one complete turn in angle order")
 
     @classmethod
     def load(cls, path):
@@ -137,12 +150,12 @@ class Calibration:
         if span == 0.0:
             return a[i]
         t = ((deg - m[i]) % 360.0) / span
-        da = (a[j] - a[i] + 180.0) % 360.0 - 180.0   # shortest way around the circle
+        da = (a[j] - a[i]) % 360.0  # preserve orientation, including sparse arcs > 180 degrees
         return (a[i] + t * da) % 360.0
 
 
 class DoaEngine:
-    """Port of mic3_doa: sliding window, noise floor trigger, GCC-PHAT, SRP, 100 ms reports."""
+    """Sliding window, noise floor trigger, GCC-PHAT, SRP, 32ms direction reports."""
 
     def __init__(self):
         self.xy, self.mic_deg, self.mic_rad, self.pair_max = geometry()
@@ -174,10 +187,17 @@ class DoaEngine:
         self.t_ms = 0.0                  # audio time
         self.last_report = -1e9
         self.last_sent = -1e9
+        self.filled = 0
 
-    def reset_window(self):
-        """Stream gap: like micsResync() in mic3_doa, clear the analysis window."""
+    def reset_window(self, reset_noise=False):
+        """Discard all estimates spanning a stream discontinuity, then refill a full window."""
         self.win[:] = 0.0
+        self.srp_acc[:] = 0.0
+        self.corr_acc[:] = 0.0
+        self.acc_n = 0
+        self.filled = 0
+        if reset_noise:
+            self.noise_floor = -1.0
 
     def doa_frame(self):
         x = self.win - self.win.mean(axis=1, keepdims=True)
@@ -195,11 +215,15 @@ class DoaEngine:
 
     def push_hop(self, hop):
         """hop: (n, 3) float, full scale 1.0. Returns a result dict every REPORT_MS, else None."""
+        hop = np.asarray(hop, dtype=np.float64)
+        if hop.shape != (HOP, 3) or not np.isfinite(hop).all():
+            raise ValueError(f"hop must contain {HOP} finite three-channel frames")
         n = hop.shape[0]
         self.win = np.roll(self.win, -n, axis=1)
         self.win[:, -n:] = hop.T
         e = float(np.sum(hop * hop)) / (3 * n)
         self.t_ms += 1000.0 * n / FS
+        self.filled = min(NFFT, self.filled + n)
 
         # adaptive noise floor: fast down, slow up
         if self.noise_floor < 0:
@@ -211,7 +235,7 @@ class DoaEngine:
         self.noise_floor = max(self.noise_floor, 1e-9)
 
         snr = 10 * math.log10((e + 1e-20) / (self.noise_floor + 1e-20))
-        if snr > TRIG_DB:
+        if self.filled == NFFT and snr > TRIG_DB:
             self.doa_frame()
 
         if self.acc_n > 0 and self.t_ms - self.last_report >= REPORT_MS:
@@ -236,7 +260,7 @@ def parse_packet(data):
     if len(data) != PKT_BYTES:
         return None
     magic, ver, flags, seq = HDR.unpack_from(data)
-    if magic != b"SC" or ver != PKT_VERSION:
+    if magic != b"SC" or ver != PKT_VERSION or flags & ~KNOWN_FLAGS:
         return None
     s16 = np.frombuffer(data, dtype="<i2", offset=HDR.size).reshape(PKT_FRAMES, 3)
     return seq, flags, s16.astype(np.float64) / (32768.0 * STREAM_GAIN)
@@ -244,12 +268,17 @@ def parse_packet(data):
 
 def make_packet(seq, flags, samples):
     """Encode like mic3_stream (used by test_doa.py). samples: (128, 3) float full scale 1.0."""
-    v = np.clip(np.rint(samples * 32768.0 * STREAM_GAIN), -32768, 32767).astype("<i2")
+    scaled = samples * 32768.0 * STREAM_GAIN
+    if np.any(scaled > 32767) or np.any(scaled < -32768):
+        flags |= FLAG_SAT
+    v = np.clip(np.rint(scaled), -32768, 32767).astype("<i2")
     return HDR.pack(b"SC", PKT_VERSION, flags, seq & 0xFFFFFFFF) + v.tobytes()
 
 
 def make_result(seq, angle, conf):
-    return RES.pack(b"SR", seq & 0xFFFFFFFF, int(angle), max(0, min(255, int(round(conf * 100)))))
+    if angle not in range(-2, 360) or not math.isfinite(conf):
+        raise ValueError("invalid result angle/confidence")
+    return RES.pack(b"SR", seq & 0xFFFFFFFF, int(angle), max(0, min(100, int(round(conf * 100)))))
 
 
 def db(ms):
@@ -264,11 +293,49 @@ class Receiver:
         self.expect = None       # next expected seq
         self.pend = []           # packets waiting to fill one hop
         self.peer = None
+        self.last_input = None
+        self.last_invalid = -math.inf
+        self.last_reply = -math.inf
+        self.last_resync = None
         self.reset_stats()
 
     def reset_stats(self):
-        self.st = dict(rx=0, lost=0, gaps=0, resync=0, bad=0, sat=0, hops=0, det=0, send_err=0,
+        self.st = dict(rx=0, lost=0, gaps=0, resync=0, bad=0, sat=0, clip=0, dead=0, invalid=0, stale=0, hops=0, det=0, send_err=0, heartbeat=0,
                        sq=np.zeros(3), n=0, proc=[])
+
+    def send_result(self, seq, res, now):
+        ang = res["angle"]
+        if ang >= 0 and self.calib is not None:
+            ang = int(round(self.calib(ang))) % 360
+        res["sent"] = ang
+        try:
+            self.sock.sendto(make_result(seq, ang, res["conf"]), self.peer)
+            self.last_reply = now
+        except OSError:
+            self.st["send_err"] += 1
+        if res["detect"]:
+            self.st["det"] += 1
+        return res
+
+    def heartbeat(self, seq, now):
+        # Packet loss can prevent push_hop() from being called for seconds. Liveness
+        # must use elapsed wall time, independently of the engine's audio clock.
+        if now - self.last_reply < HEARTBEAT_MS / 1000:
+            return None
+        self.st["heartbeat"] += 1
+        angle = -1 if self.eng.filled == NFFT else -2
+        return self.send_result(seq, {"angle": angle, "raw": -1, "conf": 0.0,
+                                     "lags": None, "detect": False}, now)
+
+    def invalid_result(self, seq, now):
+        """-2 clears a stale LED immediately; -1 is an ordinary quiet heartbeat."""
+        self.eng.reset_window()
+        self.pend = []
+        if now - self.last_invalid < HEARTBEAT_MS / 1000:
+            return None
+        self.last_invalid = now
+        return self.send_result(seq, {"angle": -2, "raw": -1, "conf": 0.0,
+                                     "lags": None, "detect": False}, now)
 
     def handle(self, data, addr):
         """One UDP datagram. Returns the result dict (+ "sent" = angle sent to the ESP32) or None."""
@@ -278,33 +345,55 @@ class Receiver:
             st["bad"] += 1
             return None
         seq, flags, x = pkt
+        now = time.monotonic()
+        expired = self.last_input is not None and now - self.last_input > STREAM_TIMEOUT_S
+        if self.peer is not None and addr != self.peer and not expired:
+            st["bad"] += 1  # do not combine audio from two ESP32 senders
+            return None
+        if expired or (self.peer is not None and addr != self.peer):
+            self.expect = None
+            self.pend = []
+            self.eng.reset_window(reset_noise=True)
+            self.last_resync = None
         self.peer = addr
         st["rx"] += 1
         gap = False
-        if self.expect is not None:
+        explicit_resync = bool(flags & FLAG_RESYNC)
+        if explicit_resync and self.last_resync == seq and self.expect == ((seq + 1) & 0xFFFFFFFF):
+            st["stale"] += 1
+            return None
+        if self.expect is not None and not explicit_resync:
             d = (seq - self.expect) & 0xFFFFFFFF
             if d >= 0x80000000:                 # older than expected
-                if (self.expect - seq) & 0xFFFFFFFF <= 64:
-                    return None                 # late duplicate / reordered: drop
-                gap = True                      # sender restarted (seq went back)
+                st["stale"] += 1
+                return None                    # restart must use RESYNC or a timed-out session
             elif d > 0:
                 st["lost"] += d
                 gap = True
-        if flags & FLAG_RESYNC:
+        if explicit_resync:
             st["resync"] += 1
+            self.last_resync = seq
             gap = True
-        if gap and self.expect is not None:
+        if gap:
             st["gaps"] += 1
             self.eng.reset_window()
             self.pend = []
+        self.last_input = now
         if flags & FLAG_SAT:
             st["sat"] += 1
+        if flags & FLAG_CLIP:
+            st["clip"] += 1
+        if flags & FLAG_BAD_AUDIO:
+            st["dead"] += 1
         self.expect = (seq + 1) & 0xFFFFFFFF
         st["sq"] += np.sum(x * x, axis=0)
         st["n"] += x.shape[0]
+        if flags & (FLAG_SAT | FLAG_CLIP | FLAG_BAD_AUDIO) or np.any(np.ptp(x, axis=0) == 0):
+            st["invalid"] += 1
+            return self.invalid_result(seq, now)
         self.pend.append(x)
         if len(self.pend) * PKT_FRAMES < HOP:
-            return None
+            return self.heartbeat(seq, now)
         hop = np.concatenate(self.pend)
         self.pend = []
         t0 = time.perf_counter()
@@ -312,23 +401,14 @@ class Receiver:
         st["proc"].append(time.perf_counter() - t0)
         st["hops"] += 1
         if res is None:
-            return None
-        ang = res["angle"]
-        if ang >= 0 and self.calib is not None:
-            ang = int(round(self.calib(ang))) % 360
-        res["sent"] = ang
-        try:
-            self.sock.sendto(make_result(seq, ang, res["conf"]), self.peer)
-        except OSError:                         # Wi-Fi briefly down: keep running
-            st["send_err"] += 1
-        if res["detect"]:
-            st["det"] += 1
-        return res
+            return self.heartbeat(seq, now)
+        return self.send_result(seq, res, now)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--port", type=int, default=UDP_PORT)
+    ap.add_argument("--bind", default="0.0.0.0", help="local interface address to listen on")
     ap.add_argument("--log", nargs="?", const="auto", metavar="CSV",
                     help="write detections to CSV (default name doa_log_<time>.csv next to this script)")
     ap.add_argument("--calib", default=CALIB_FILE, help="calibration JSON (default: calib.json here)")
@@ -353,8 +433,8 @@ def main():
         print(f"[doa] logging detections to {path}")
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    sock.bind(("0.0.0.0", args.port))
+    # An accidental second server must fail rather than silently stealing datagrams.
+    sock.bind((args.bind, args.port))
     sock.settimeout(0.5)
     print(f"[doa] listening on UDP {args.port}")
 
@@ -390,7 +470,7 @@ def main():
                 pmax = 1000 * max(pr) if pr else 0.0
                 age = f"{now - last['t']:.1f}s ago" if last["t"] is not None else "never"
                 print(f"[stat] rx {st['rx']} pkt  loss {loss:.1f}% ({st['lost']} lost, {st['gaps']} resets, "
-                      f"{st['resync']} esp-resync)  sat {st['sat']}  bad {st['bad']}  send-err {st['send_err']} | proc avg {pavg:.2f} "
+                      f"{st['resync']} esp-resync)  sat {st['sat']} clip {st['clip']} dead {st['dead']} invalid {st['invalid']} stale {st['stale']} bad {st['bad']} send-err {st['send_err']} heartbeat {st['heartbeat']} | proc avg {pavg:.2f} "
                       f"max {pmax:.2f} ms/hop | A {lv[0]:.1f} B {lv[1]:.1f} C {lv[2]:.1f} dBFS | "
                       f"det {st['det']}  last {last['angle']} deg conf {last['conf']:.2f} ({age}) | "
                       f"peer {peer[0] + ':' + str(peer[1]) if peer else '-'}", flush=True)

@@ -21,7 +21,7 @@
 // B/C at -12..-23 dBFS with clips and zeros, while mic3_doa without Wi-Fi was clean).
 // Serial commands, one character, no reboot (each mode change zeroes the counters):
 //   '0' Wi-Fi off (WiFi.mode(WIFI_OFF))       '1' Wi-Fi connected, nothing sent
-//   '2' send at the lowest TX power (-1 dBm)   '3' normal (send at the default TX power)
+//   '2' send at the lowest TX power (2 dBm)    '3' normal (send at the default TX power)
 //   'z' toggle "0.5 s of mostly-zero data -> restart I2S" (default on)
 // The audio task builds and queues packets the same way in every mode; in modes 0/1 the
 // net task just empties the queue ("held"), so only the radio activity changes.
@@ -132,6 +132,9 @@ static volatile int netMode = 3;               // '0'..'3', see header
 static volatile uint32_t wifiEpoch = 0;        // +1 on every mode change
 static volatile bool txPowerApplied = false;   // net task applies the mode's TX power once connected
 static volatile int defaultTxPower = 0;        // quarter-dBm, captured at the first connection
+// failed setTxPower(), printed by loop() as a "[mode N]" line
+static volatile bool txPowerFailed = false;
+static volatile int txFailMode = 0, txFailWanted = 0, txFailActual = 0;   // powers in quarter-dBm
 static volatile bool autoZeroRestart = true;   // 'z'
 
 // counters: each index has one writer task; [stat] prints value - base (base = at mode change)
@@ -564,10 +567,17 @@ static void netTask(void *) {
       continue;
     }
     if (!txPowerApplied) {                     // once per connection / mode change
+      txPowerApplied = true;                   // clear the request first, then read the mode: a mode
+      int m = netMode;                         // change during this block is applied on the next pass
+      if (m == 0) continue;                    // Wi-Fi is being switched off: nothing to set
       if (defaultTxPower == 0) defaultTxPower = (int)WiFi.getTxPower();
-      if (mode == 2) WiFi.setTxPower(WIFI_POWER_MINUS_1dBm);
-      else if (defaultTxPower != 0) WiFi.setTxPower((wifi_power_t)defaultTxPower);
-      txPowerApplied = true;
+      // 2 dBm is the lowest value esp_wifi_set_max_tx_power() accepts (8..84 quarter-dBm).
+      // WIFI_POWER_MINUS_1dBm (-4) is rejected, so mode 2 used to stay at 20 dBm (2026-12-03 14:52 log).
+      wifi_power_t want = m == 2 ? WIFI_POWER_2dBm : (wifi_power_t)defaultTxPower;
+      if (!WiFi.setTxPower(want)) {
+        txFailMode = m; txFailWanted = (int)want; txFailActual = (int)WiFi.getTxPower();
+        txPowerFailed = true;
+      }
     }
     if (sock < 0) { sockOpen(); if (sock < 0) { vTaskDelay(pdMS_TO_TICKS(500)); continue; } }
 
@@ -626,7 +636,7 @@ static const char *modeName(int m) {
   switch (m) {
     case 0: return "Wi-Fi off";
     case 1: return "Wi-Fi connected, no send";
-    case 2: return "send at lowest TX power (-1 dBm)";
+    case 2: return "send at lowest TX power (2 dBm)";
     default: return "normal (send at default TX power)";
   }
 }
@@ -650,8 +660,8 @@ static void setMode(int m) {
       WiFi.setAutoReconnect(true);
       WiFi.begin(WIFI_SSID, WIFI_PASS);
     }
-    txPowerApplied = false;                    // net task sets the TX power once connected
     netMode = m;
+    txPowerApplied = false;                    // after netMode: net task sets the TX power once connected
   }
   wifiEpoch = wifiEpoch + 1;
   zeroCounters();
@@ -791,7 +801,7 @@ void setup() {
                 UNOQ_HOST, UNOQ_IP_FALLBACK, UDP_PORT);
   Serial.printf("[mic3_stream] pins: SCK %d->%d WS %d->%d SD AB=%d C=%d LED=%d (%d pixels)\n",
                 PIN_BCLK, PIN_BCLK_IN, PIN_WS, PIN_WS_IN, PIN_SD0, PIN_SD1, PIN_LED, NUM_LED);
-  Serial.println("[mic3_stream] keys: 0 Wi-Fi off | 1 connect only | 2 send at -1 dBm | 3 normal | z zero-restart on/off | l LED test | w GRBW test | r GRB test | u universal white");
+  Serial.println("[mic3_stream] keys: 0 Wi-Fi off | 1 connect only | 2 send at 2 dBm | 3 normal | z zero-restart on/off | l LED test | w GRBW test | r GRB test | u universal white");
 
   bootStep(7, "tasks audio/net/mdns");
   if (xTaskCreatePinnedToCore(audioTask, "audio", 4096, NULL, 10, &hAudio, 1) != pdPASS) Serial.println("!! audio task failed");
@@ -845,6 +855,12 @@ void loop() {
   }
   if (zeroEvent) { zeroEvent = false; Serial.println("!! mic data mostly 0"); }
   ledTestTick();
+
+  if (txPowerFailed) {
+    txPowerFailed = false;
+    Serial.printf("[mode %d] !! setTxPower(%.1f dBm) FAILED, TX power is still %.1f dBm\n",
+                  (int)txFailMode, txFailWanted / 4.0f, txFailActual / 4.0f);
+  }
 
   // stats once per second (counters are since the last mode change; tx/rx are per second)
   if (now - lastStats >= 1000) {

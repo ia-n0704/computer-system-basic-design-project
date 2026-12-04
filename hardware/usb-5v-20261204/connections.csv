@@ -1,0 +1,11 @@
+﻿출발 / 기준,연결,확인 사항
+GPIO15,R1 33Ω → SCK 공통선,마이크 A/B/C SCK
+GPIO16,R1 뒤 SCK 공통선,슬레이브 클럭 입력
+GPIO5 + GPIO6,WS 공통선,마이크 A/B/C WS
+GPIO2,A SD + B SD,R2 100kΩ → GND
+GPIO1,C SD만 연결,R3 100kΩ → GND
+3V3,A/B/C VDD + B L/R,마이크에 5V 연결 금지
+GND,A/B/C GND + A/C L/R,LED 전원 (−)와도 공통
+GPIO4,U1 2번 → 3번 → R4,WS2812B의 DIN으로
+외부 +5V,LED +5V + U1 VCC,ESP의 전원 (+)와 분리
+UNO Q,USB-C 전원 / Wi-Fi,ESP와 GPIO 배선 없음

@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1273" viewBox="0 0 1800 1273" role="img">
+<title>02  LED 41개 · 전원</title><desc>ESP와 UNO Q는 USB 전원 · LED는 외부 5V 전원 · GND 공통 · U1과 보호 부품은 권장 추가안</desc>
+<style>text{font-family:"Apple SD Gothic Neo","Noto Sans KR",Arial,sans-serif} .mono{font-family:Menlo,Consolas,monospace}</style>
+<rect width="1800" height="1273" fill="white"/>
+<rect x="0" y="0" width="1800" height="12" rx="0" fill="#17304b" stroke="none" stroke-width="2"/>
+<text x="70" y="67" font-size="36" fill="#17304b" font-weight="700" text-anchor="start">02  LED 41개 · 전원</text>
+<text x="70" y="107" font-size="19" fill="#60748a" font-weight="400" text-anchor="start">ESP와 UNO Q는 USB 전원 · LED는 외부 5V 전원 · GND 공통 · U1과 보호 부품은 권장 추가안</text>
+<text x="1730" y="66" font-size="24" fill="#60748a" font-weight="400" text-anchor="end">2 / 3</text>
+<polyline points="70,132 1730,132" fill="none" stroke="#cfdae6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="70,1224 1730,1224" fill="none" stroke="#cfdae6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="70" y="1255" font-size="16" fill="#60748a" font-weight="400" text-anchor="start">SOUND COMPASS  ·  2026-12-04  ·  USB / EXTERNAL LED 5V  ·  Rev. A</text>
+<text x="1730" y="1255" font-size="16" fill="#60748a" font-weight="400" text-anchor="end">논리 핀 회로도 · 실제 보드의 핀 배치와 다름</text>
+<rect x="70" y="175" width="970" height="130" rx="12" fill="#fff8e9" stroke="#e9d4aa" stroke-width="2"/>
+<text x="95" y="214" font-size="24" fill="#17304b" font-weight="700" text-anchor="start">5V와 3.3V는 분리하고, GND만 공통으로 연결합니다.</text>
+<text x="95" y="249" font-size="19" fill="#17304b" font-weight="400" text-anchor="start">외부 LED +5V를 ESP의 3V3 / 5V / USB VBUS에 연결하지 않습니다.</text>
+<text x="95" y="279" font-size="19" fill="#17304b" font-weight="400" text-anchor="start">LED의 화살표 시작쪽 DIN에 입력합니다. 마지막 DOUT는 연결하지 않습니다.</text>
+<rect x="1220" y="175" width="470" height="145" rx="12" fill="#fff8ee" stroke="#e2bb7b" stroke-width="2"/>
+<text x="1245" y="215" font-size="25" fill="#17304b" font-weight="700" text-anchor="start">LED 전용 · 정전압 5V DC</text>
+<text x="1245" y="248" font-size="20" fill="#17304b" font-weight="400" text-anchor="start">3 A 이상 권장 · 출력 극성 확인</text>
+<text x="1380" y="301" font-size="24" fill="#c57405" font-weight="700" text-anchor="middle">+</text>
+<text x="1620" y="301" font-size="20" fill="#29384a" font-weight="700" text-anchor="middle">− / GND</text>
+<circle cx="1380" cy="320" r="6" fill="#c57405"/>
+<circle cx="1620" cy="320" r="6" fill="#29384a"/>
+<rect x="70" y="490" width="340" height="360" rx="12" fill="#f4f7fb" stroke="#cfdae6" stroke-width="2"/>
+<text x="95" y="533" font-size="29" fill="#17304b" font-weight="700" text-anchor="start">ESP32-S3</text>
+<text x="95" y="564" font-size="17" fill="#60748a" font-weight="400" text-anchor="start">1쪽과 같은 보드 · USB-C 전원</text>
+<text x="385" y="657" font-size="23" fill="#9b6a00" font-weight="700" text-anchor="end">GPIO4</text>
+<text x="240" y="825" font-size="20" fill="#29384a" font-weight="700" text-anchor="middle">GND</text>
+<circle cx="410" cy="650" r="5" fill="#9b6a00"/>
+<circle cx="240" cy="850" r="5" fill="#29384a"/>
+<rect x="650" y="490" width="380" height="360" rx="12" fill="#fffaf1" stroke="#e2bb7b" stroke-width="2"/>
+<text x="840" y="535" font-size="26" fill="#17304b" font-weight="700" text-anchor="middle">U1 · 74AHCT125</text>
+<text x="840" y="565" font-size="20" fill="#60748a" font-weight="400" text-anchor="middle">3.3V → 5V 레벨 변환</text>
+<text x="840" y="515" font-size="18" fill="#17304b" font-weight="400" text-anchor="start"></text>
+<text x="840" y="475" font-size="19" fill="#c57405" font-weight="700" text-anchor="middle">14 · VCC</text>
+<text x="674" y="657" font-size="21" fill="#9b6a00" font-weight="700" text-anchor="start">2 · 1A</text>
+<text x="1006" y="657" font-size="21" fill="#9b6a00" font-weight="700" text-anchor="end">3 · 1Y</text>
+<text x="674" y="768" font-size="20" fill="#29384a" font-weight="700" text-anchor="start">1 · /OE</text>
+<text x="840" y="826" font-size="20" fill="#29384a" font-weight="700" text-anchor="middle">7 · GND</text>
+<circle cx="650" cy="650" r="5" fill="#9b6a00"/>
+<circle cx="1030" cy="650" r="5" fill="#9b6a00"/>
+<circle cx="650" cy="760" r="5" fill="#29384a"/>
+<circle cx="840" cy="490" r="5" fill="#c57405"/>
+<circle cx="840" cy="850" r="5" fill="#29384a"/>
+<polyline points="410,650 650,650" fill="none" stroke="white" stroke-width="10" stroke-linejoin="round"/>
+<polyline points="410,650 650,650" fill="none" stroke="#9b6a00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="470" y="624" font-size="18" fill="#9b6a00" font-weight="700" text-anchor="start">3.3V DATA</text>
+<circle cx="520" cy="650" r="6" fill="#9b6a00"/>
+<polyline points="520,650 520,710.5" fill="none" stroke="white" stroke-width="10" stroke-linejoin="round"/>
+<polyline points="520,650 520,710.5" fill="none" stroke="#9b6a00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="509" y="710.5" width="22" height="44" rx="0" fill="white" stroke="#9b6a00" stroke-width="2"/>
+<polyline points="520,754.5 520,815" fill="none" stroke="white" stroke-width="10" stroke-linejoin="round"/>
+<polyline points="520,754.5 520,815" fill="none" stroke="#29384a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="542" y="738.5" font-size="18" fill="#9b6a00" font-weight="700" text-anchor="start">R5</text>
+<text x="548" y="763" font-size="18" fill="#9b6a00" font-weight="400" text-anchor="start">10 kΩ</text>
+<polyline points="520,815 520,827" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round"/>
+<polyline points="520,815 520,827" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="506.0,827 534.0,827" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="511.0,834 529.0,834" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="516.0,841 524.0,841" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="650,760 600,760 600,900" fill="none" stroke="white" stroke-width="10" stroke-linejoin="round"/>
+<polyline points="650,760 600,760 600,900" fill="none" stroke="#29384a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="625" y="795" font-size="17" fill="#60748a" font-weight="400" text-anchor="start">항상 활성</text>
+<polyline points="1030,650 1140.0,650" fill="none" stroke="white" stroke-width="10" stroke-linejoin="round"/>
+<polyline points="1030,650 1140.0,650" fill="none" stroke="#9b6a00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1140.0" y="638" width="70" height="24" rx="0" fill="white" stroke="#9b6a00" stroke-width="2"/>
+<polyline points="1210.0,650 1320,650" fill="none" stroke="white" stroke-width="10" stroke-linejoin="round"/>
+<polyline points="1210.0,650 1320,650" fill="none" stroke="#9b6a00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1175.0" y="623" font-size="19" fill="#9b6a00" font-weight="700" text-anchor="middle">R4 · 330 Ω</text>
+<text x="1100" y="695" font-size="18" fill="#9b6a00" font-weight="400" text-anchor="start">첫 LED DIN 가까이</text>
+<polyline points="1295,644 1305,650 1295,656" fill="none" stroke="#9b6a00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1320" y="490" width="400" height="360" rx="12" fill="#f4f7fb" stroke="#cfdae6" stroke-width="2"/>
+<text x="1520" y="535" font-size="26" fill="#17304b" font-weight="700" text-anchor="middle">WS2812B × 41</text>
+<circle cx="1320" cy="550" r="5" fill="#c57405"/>
+<text x="1342" y="557" font-size="21" fill="#c57405" font-weight="700" text-anchor="start">+5V</text>
+<circle cx="1320" cy="650" r="5" fill="#9b6a00"/>
+<text x="1342" y="657" font-size="21" fill="#9b6a00" font-weight="700" text-anchor="start">DIN</text>
+<circle cx="1320" cy="780" r="5" fill="#29384a"/>
+<text x="1342" y="787" font-size="21" fill="#29384a" font-weight="700" text-anchor="start">GND</text>
+<text x="1520" y="595" font-size="18" fill="#17304b" font-weight="400" text-anchor="middle">입력 → LED 0 → … → LED 40</text>
+<rect x="1440" y="670" width="40" height="40" rx="4" fill="white" stroke="#cfdae6" stroke-width="2"/>
+<circle cx="1460" cy="690" r="12" fill="#aab9c9"/>
+<text x="1460" y="736" font-size="16" fill="#17304b" font-weight="400" text-anchor="middle">A · 0</text>
+<rect x="1515" y="670" width="40" height="40" rx="4" fill="white" stroke="#cfdae6" stroke-width="2"/>
+<circle cx="1535" cy="690" r="12" fill="#aab9c9"/>
+<text x="1535" y="736" font-size="16" fill="#17304b" font-weight="400" text-anchor="middle">B · 20</text>
+<rect x="1590" y="670" width="40" height="40" rx="4" fill="white" stroke="#cfdae6" stroke-width="2"/>
+<circle cx="1610" cy="690" r="12" fill="#aab9c9"/>
+<text x="1610" y="736" font-size="16" fill="#17304b" font-weight="400" text-anchor="middle">C · 40</text>
+<text x="1520" y="818" font-size="18" fill="#60748a" font-weight="400" text-anchor="middle">마지막 DOUT: 미연결</text>
+<polyline points="1380,320 1380,420 840,420 840,490" fill="none" stroke="white" stroke-width="11" stroke-linejoin="round"/>
+<polyline points="1380,320 1380,420 840,420 840,490" fill="none" stroke="#c57405" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1380,420 1540,420" fill="none" stroke="white" stroke-width="11" stroke-linejoin="round"/>
+<polyline points="1380,420 1540,420" fill="none" stroke="#c57405" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1240,420 1240,550 1320,550" fill="none" stroke="white" stroke-width="11" stroke-linejoin="round"/>
+<polyline points="1240,420 1240,550 1320,550" fill="none" stroke="#c57405" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1240" cy="420" r="6" fill="#c57405"/>
+<circle cx="1380" cy="420" r="6" fill="#c57405"/>
+<text x="870" y="398" font-size="21" fill="#c57405" font-weight="700" text-anchor="start">+5V_LED</text>
+<polyline points="1090,420 1090,443.0" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round"/>
+<polyline points="1090,420 1090,443.0" fill="none" stroke="#c57405" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1075,443.0 1105,443.0" fill="none" stroke="#c57405" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1075,453.0 1105,453.0" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1090,453.0 1090,476" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round"/>
+<polyline points="1090,453.0 1090,476" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="950" y="453.0" font-size="17" fill="#60748a" font-weight="400" text-anchor="start">C4 · 0.1 µF</text>
+<polyline points="1090,476 1090,488" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round"/>
+<polyline points="1090,476 1090,488" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1076.0,488 1104.0,488" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1081.0,495 1099.0,495" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1086.0,502 1094.0,502" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1090" cy="420" r="6" fill="#c57405"/>
+<polyline points="1540,420 1540,443.0" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round"/>
+<polyline points="1540,420 1540,443.0" fill="none" stroke="#c57405" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1525,443.0 1555,443.0" fill="none" stroke="#c57405" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1525,453.0 1555,453.0" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1540,453.0 1540,476" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round"/>
+<polyline points="1540,453.0 1540,476" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1508" y="439.0" font-size="18" fill="#c57405" font-weight="700" text-anchor="start">+</text>
+<text x="1320" y="453.0" font-size="17" fill="#60748a" font-weight="400" text-anchor="start">C5 · 1000 µF / 10 V</text>
+<polyline points="1540,476 1540,488" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round"/>
+<polyline points="1540,476 1540,488" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1526.0,488 1554.0,488" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1531.0,495 1549.0,495" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1536.0,502 1544.0,502" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1540" y="384" font-size="17" fill="#c57405" font-weight="400" text-anchor="middle">전해 커패시터 +는 5V 쪽</text>
+<polyline points="1620,320 1760,320 1760,900 240,900 240,850" fill="none" stroke="white" stroke-width="11" stroke-linejoin="round"/>
+<polyline points="1620,320 1760,320 1760,900 240,900 240,850" fill="none" stroke="#29384a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="840,850 840,900" fill="none" stroke="white" stroke-width="10" stroke-linejoin="round"/>
+<polyline points="840,850 840,900" fill="none" stroke="#29384a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="840" cy="900" r="6" fill="#29384a"/>
+<polyline points="1320,780 1260,780 1260,900" fill="none" stroke="white" stroke-width="12" stroke-linejoin="round"/>
+<polyline points="1320,780 1260,780 1260,900" fill="none" stroke="#29384a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1260" cy="900" r="6" fill="#29384a"/>
+<circle cx="600" cy="900" r="6" fill="#29384a"/>
+<polyline points="1760,900 1760,912" fill="none" stroke="white" stroke-width="9" stroke-linejoin="round"/>
+<polyline points="1760,900 1760,912" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1746.0,912 1774.0,912" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1751.0,919 1769.0,919" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1756.0,926 1764.0,926" fill="none" stroke="#29384a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="520" cy="650" r="6" fill="#9b6a00"/>
+<text x="875" y="936" font-size="19" fill="#29384a" font-weight="400" text-anchor="middle">공통 GND · LED 전류는 전원공급기 (−)로 직접 돌아가도록 굵고 짧게 배선</text>
+<rect x="70" y="980" width="530" height="210" rx="12" fill="#f4f7fb" stroke="#cfdae6" stroke-width="2"/>
+<text x="95" y="1018" font-size="24" fill="#17304b" font-weight="700" text-anchor="start">USB 전원</text>
+<text x="95" y="1053" font-size="20" fill="#17304b" font-weight="400" text-anchor="start">ESP32-S3: USB-C → 보드</text>
+<text x="95" y="1088" font-size="20" fill="#17304b" font-weight="400" text-anchor="start">UNO Q: USB-C → 보드</text>
+<text x="95" y="1123" font-size="20" fill="#17304b" font-weight="400" text-anchor="start">두 보드의 데이터 통신: Wi-Fi</text>
+<text x="95" y="1161" font-size="18" fill="#60748a" font-weight="400" text-anchor="start">이 도면에는 LiPo 배터리를 연결하지 않습니다.</text>
+<rect x="630" y="980" width="1090" height="210" rx="12" fill="#fffaf1" stroke="#e2bb7b" stroke-width="2"/>
+<text x="655" y="1018" font-size="24" fill="#17304b" font-weight="700" text-anchor="start">U1 배선 · 14핀 PDIP / SOIC 상면 기준</text>
+<text x="655" y="1053" font-size="20" fill="#17304b" font-weight="400" text-anchor="start">사용 채널: 1번 /OE → GND, 2번 A ← GPIO4, 3번 Y → R4 → DIN</text>
+<text x="655" y="1088" font-size="20" fill="#17304b" font-weight="400" text-anchor="start">전원: 14번 → +5V_LED, 7번 → GND · C4는 두 전원 핀 가까이</text>
+<text x="655" y="1123" font-size="19" fill="#17304b" font-weight="400" text-anchor="start">미사용: 4·10·13번 → +5V_LED / 5·9·12번 → GND / 6·8·11번 → 미연결</text>
+<text x="655" y="1161" font-size="18" fill="#60748a" font-weight="400" text-anchor="start">전원 순서: LED 5V 먼저 → ESP USB. 작업·배선 변경은 모든 전원을 끈 상태에서.</text>
+</svg>

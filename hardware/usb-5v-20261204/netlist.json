@@ -1,0 +1,182 @@
+{
+  "title": "Sound Compass USB + LED 5V wiring Rev A",
+  "date": "2026-12-04",
+  "status": "proposed rewiring design; hardware implementation not verified",
+  "firmware_pins": {
+    "PIN_BCLK": 15,
+    "PIN_BCLK_IN": 16,
+    "PIN_WS": 5,
+    "PIN_WS_IN": 6,
+    "PIN_SD0": 2,
+    "PIN_SD1": 1,
+    "PIN_LED": 4,
+    "NUM_LED": 41
+  },
+  "nets": {
+    "BCLK_DRV": [
+      "ESP.GPIO15",
+      "R1.1"
+    ],
+    "SCK": [
+      "R1.2",
+      "ESP.GPIO16",
+      "A.SCK",
+      "B.SCK",
+      "C.SCK"
+    ],
+    "WS": [
+      "ESP.GPIO5",
+      "ESP.GPIO6",
+      "A.WS",
+      "B.WS",
+      "C.WS"
+    ],
+    "SD_AB": [
+      "ESP.GPIO2",
+      "A.SD",
+      "B.SD",
+      "R2.1"
+    ],
+    "SD_C": [
+      "ESP.GPIO1",
+      "C.SD",
+      "R3.1"
+    ],
+    "+3V3": [
+      "ESP.3V3",
+      "A.VDD",
+      "B.VDD",
+      "C.VDD",
+      "B.LR",
+      "C1.1",
+      "C2.1",
+      "C3.1"
+    ],
+    "LED_DATA_3V3": [
+      "ESP.GPIO4",
+      "U1.2",
+      "R5.1"
+    ],
+    "LED_DATA_5V": [
+      "U1.3",
+      "R4.1"
+    ],
+    "LED_DIN": [
+      "R4.2",
+      "STRIP.DIN"
+    ],
+    "+5V_LED": [
+      "PSU.+",
+      "STRIP.5V",
+      "U1.14",
+      "U1.4",
+      "U1.10",
+      "U1.13",
+      "C4.1",
+      "C5.+"
+    ],
+    "GND": [
+      "ESP.GND",
+      "A.GND",
+      "B.GND",
+      "C.GND",
+      "A.LR",
+      "C.LR",
+      "R2.2",
+      "R3.2",
+      "R5.2",
+      "C1.2",
+      "C2.2",
+      "C3.2",
+      "C4.2",
+      "C5.-",
+      "PSU.-",
+      "STRIP.GND",
+      "U1.1",
+      "U1.5",
+      "U1.7",
+      "U1.9",
+      "U1.12"
+    ]
+  },
+  "no_connect": [
+    "U1.6",
+    "U1.8",
+    "U1.11",
+    "STRIP.DOUT"
+  ],
+  "parts": [
+    [
+      "R1",
+      "33 Ω",
+      "1",
+      "SCK 직렬 · ESP GPIO15 바로 옆"
+    ],
+    [
+      "R2, R3",
+      "100 kΩ",
+      "2",
+      "SD_AB / SD_C 각각 → GND"
+    ],
+    [
+      "R4",
+      "330 Ω",
+      "1",
+      "LED DIN 바로 앞 · U1 출력 직렬"
+    ],
+    [
+      "R5",
+      "10 kΩ",
+      "1",
+      "U1 입력 풀다운 → GND · 권장 추가"
+    ],
+    [
+      "C1–C3",
+      "0.1 µF",
+      "3",
+      "각 마이크 VDD–GND · 실장 여부 확인"
+    ],
+    [
+      "C4",
+      "0.1 µF",
+      "1",
+      "U1의 14–7번 바로 옆 · 권장 추가"
+    ],
+    [
+      "C5",
+      "1000 µF / 10 V",
+      "1",
+      "LED 5V–GND · 극성 주의 · 권장 추가"
+    ],
+    [
+      "U1",
+      "SN74AHCT125",
+      "1",
+      "3.3V → 5V 변환 · 14핀 · 권장 추가"
+    ],
+    [
+      "PSU",
+      "정전압 5 V DC",
+      "1",
+      "LED 전용 · 3 A 이상 권장"
+    ]
+  ],
+  "sources": [
+    [
+      "TDK · INMP441, pp. 8 / 11 / 15",
+      "https://product.tdk.com/system/files/dam/doc/product/sw_piezo/mic/mems-mic/data_sheet/inmp441.pdf"
+    ],
+    [
+      "TI · SN74AHCT125, 14-pin pinout / supply",
+      "https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf"
+    ],
+    [
+      "Adafruit · NeoPixel Best Practices",
+      "https://learn.adafruit.com/adafruit-neopixel-uberguide/best-practices"
+    ],
+    [
+      "Adafruit · Powering NeoPixels",
+      "https://learn.adafruit.com/adafruit-neopixel-uberguide/powering-neopixels"
+    ]
+  ]
+}

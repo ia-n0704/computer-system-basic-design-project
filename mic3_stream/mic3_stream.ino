@@ -57,6 +57,11 @@
 #error "mic3_stream: copy secrets.example.h to secrets.h and fill in WIFI_SSID / WIFI_PASS"
 #endif
 
+// what drawDirection() lit, for the 'r' test printout. Defined above every function so the
+// prototypes Arduino generates for the .ino can use it.
+struct LedFrame { float mirror; int lit[5]; int n; };
+
+static_assert(REAR_MODE >= 0 && REAR_MODE <= 2, "REAR_MODE must be 0, 1 or 2");
 static_assert(NUM_LED == 41, "LED mapping requires A=0, B=20, C=40 on a 41-pixel strip");
 
 // ---------------- audio ----------------
@@ -190,6 +195,9 @@ static bool ledTestActive = false;
 static uint32_t ledTestStarted = 0;
 static int ledTestStep = -1;
 static bool ledUniversalTest = false;
+static bool rearTestActive = false;           // 'r' rear display test
+static int rearTestStep = -1;                 // step drawn so far, -1 = none yet
+static uint32_t rearTestStarted = 0;
 static uint32_t lastWhiteRefresh = 0;
 
 // ---------------- I2S (same as mic3_doa) ----------------
@@ -313,30 +321,76 @@ static void geomInit() {
 
 // ---------------- LED (same mapping as mic3_doa) ----------------
 // strip runs A(0) -> B(20) -> C(40). LEDs 0..20 map linearly to 0..micAng[B] and
-// LEDs 20..40 to micAng[B]..micAng[C]. C -> A (micAng[C]..360) has no LEDs: the nearer end
-// (40 or 0, split at the middle of that gap) lights red.
+// LEDs 20..40 to micAng[B]..micAng[C] (green, 5-pixel spread). C -> A (micAng[C]..360) has no
+// LEDs; how that rear arc is shown depends on REAR_MODE (config.h). One angle at a time, so
+// green (front) and red (rear) are never lit together.
 // No idle markers or link-status colors: normal operation displays only sound direction.
+static void spread5(float pos, bool red, LedFrame &f) {  // centre 80, +-1 20, +-2 4
+  int c = (int)lroundf(pos);
+  for (int o = -2; o <= 2; o++) {
+    int i = c + o; if (i < 0 || i >= NUM_LED) continue;
+    int v = o == 0 ? 80 : (abs(o) == 1 ? 20 : 4);
+    if (red) strip.setPixelColor(i, v, 0, 0); else strip.setPixelColor(i, 0, v, 0);
+    f.lit[f.n++] = i;
+  }
+}
+
+static float angleToPos(float ang) {           // 0..micAng[C] -> LED position 0..40
+  float aB = micAng[1], aC = micAng[2];
+  return ang <= aB ? 20.0f * ang / aB : 20.0f + 20.0f * (ang - aB) / (aC - aB);
+}
+
+// draws one direction into the cleared strip (no show); returns what was lit
+static LedFrame drawDirection(float ang) {
+  LedFrame f = { -1.0f, {0}, 0 };
+  if (ang < 0) return f;
+  float aC = micAng[2];
+  if (ang <= aC) { spread5(angleToPos(ang), false, f); return f; }
+#if REAR_MODE == 1
+  float aB = micAng[1];
+  // behind the wearer: mirror front/back across the left-right axis (perpendicular to B)
+  f.mirror = fmodf(2.0f * aB + 180.0f - ang + 720.0f, 360.0f);
+  spread5(angleToPos(f.mirror), true, f);
+#elif REAR_MODE == 2
+  strip.setPixelColor(20, 60, 0, 0); f.lit[f.n++] = 20;
+#else
+  int end = ang < (aC + 360.0f) / 2.0f ? 40 : 0;   // nearer end, split at the middle of the gap
+  strip.setPixelColor(end, 60, 0, 0); f.lit[f.n++] = end;
+#endif
+  return f;
+}
+
 static void ledShow(int ang) {
-  if (!USE_LED || ledTestActive || LED_SOLID_WHITE_TEST) return;
+  if (!USE_LED || ledTestActive || rearTestActive || LED_SOLID_WHITE_TEST) return;
   uint32_t t0 = nowUs();
   strip.clear();
-  if (ang >= 0) {
-    float aB = micAng[1], aC = micAng[2];
-    if (ang <= aC) {
-      float pos = ang <= aB ? 20.0f * ang / aB : 20.0f + 20.0f * (ang - aB) / (aC - aB);
-      int c = (int)lroundf(pos);
-      for (int o = -2; o <= 2; o++) {
-        int i = c + o; if (i < 0 || i >= NUM_LED) continue;
-        int v = o == 0 ? 80 : (abs(o) == 1 ? 20 : 4);
-        strip.setPixelColor(i, 0, v, 0);
-      }
-    } else {                                    // in the gap: light nearer end in red
-      int end = ang < (aC + 360.0f) / 2.0f ? 40 : 0;
-      strip.setPixelColor(end, 60, 0, 0);
-    }
-  }
+  drawDirection((float)ang);
   strip.show();
   tNote(T_LED, nowUs() - t0);
+}
+
+// 'r': rear display test, 2 s each. Audio capture and UNO Q processing continue; incoming
+// directions are not drawn until the test ends.
+static const float REAR_TEST_DEG[3] = { 295.7f, 235.0f, 355.0f };   // straight behind, near C end, near A end
+static void rearTestTick() {
+  if (!rearTestActive) return;
+  int step = (millis() - rearTestStarted) / 2000;
+  if (step == rearTestStep) return;
+  if (step >= 3) {
+    rearTestActive = false;
+    ledShow(-1);
+    Serial.println("[rear-test] done; sound direction display resumed");
+    return;
+  }
+  rearTestStep = step;
+  strip.clear();
+  LedFrame f = drawDirection(REAR_TEST_DEG[step]);
+  strip.show();
+  char lit[40]; int p = 0;
+  for (int i = 0; i < f.n; i++) p += snprintf(lit + p, sizeof(lit) - p, i ? ",%d" : "%d", f.lit[i]);
+  Serial.printf("[rear-test] step %d: input %.1f deg | mirror %s | REAR_MODE %d | LEDs %s (red)\n",
+                step + 1, REAR_TEST_DEG[step], f.mirror >= 0 ? String(f.mirror, 1).c_str() : "-",
+                REAR_MODE, lit);
 }
 
 // A non-blocking output test: audio capture and UNO Q processing continue throughout.
@@ -672,13 +726,23 @@ static void serialCommands() {
   while (Serial.available() > 0) {
     int ch = Serial.read();
     if (ch >= '0' && ch <= '3') setMode(ch - '0');
-    else if (ch == 'u' || ch == 'l' || ch == 'L' || ch == 'w' || ch == 'r') {
+    else if (ch == 'r' || ch == 'R') {
+      if (LED_SOLID_WHITE_TEST || ledTestActive) {
+        Serial.println("[rear-test] another LED test is running; try again after it ends");
+        continue;
+      }
+      rearTestActive = true; rearTestStep = -1; rearTestStarted = millis();   // first tick draws step 1
+      Serial.printf("[rear-test] REAR_MODE %d: 295.7 (behind) -> 235 (near C end) -> 355 (near A end), 2 s each\n",
+                    REAR_MODE);
+    }
+    else if (ch == 'u' || ch == 'l' || ch == 'L' || ch == 'w' || ch == 'g') {
       if (LED_SOLID_WHITE_TEST) {
         Serial.println("[led-test] continuous WHITE mode active; change LED_SOLID_WHITE_TEST to resume other displays");
         continue;
       }
       ledUniversalTest = ch == 'u';
-      if (ch == 'w' || ch == 'r') {
+      rearTestActive = false;                    // an LED test overrides the rear test
+      if (ch == 'w' || ch == 'g') {
         strip.clear(); strip.show();
         strip.updateType((ch == 'w' ? NEO_GRBW : NEO_GRB) + NEO_KHZ800);
         Serial.printf("[led-test] format %s\n", ch == 'w' ? "GRBW (4 bytes/pixel)" : "GRB (3 bytes/pixel)");
@@ -801,7 +865,7 @@ void setup() {
                 UNOQ_HOST, UNOQ_IP_FALLBACK, UDP_PORT);
   Serial.printf("[mic3_stream] pins: SCK %d->%d WS %d->%d SD AB=%d C=%d LED=%d (%d pixels)\n",
                 PIN_BCLK, PIN_BCLK_IN, PIN_WS, PIN_WS_IN, PIN_SD0, PIN_SD1, PIN_LED, NUM_LED);
-  Serial.println("[mic3_stream] keys: 0 Wi-Fi off | 1 connect only | 2 send at 2 dBm | 3 normal | z zero-restart on/off | l LED test | w GRBW test | r GRB test | u universal white");
+  Serial.println("[mic3_stream] keys: 0 Wi-Fi off | 1 connect only | 2 send at 2 dBm | 3 normal | z zero-restart on/off | l LED test | w GRBW test | g GRB test | r rear test | u universal white");
 
   bootStep(7, "tasks audio/net/mdns");
   if (xTaskCreatePinnedToCore(audioTask, "audio", 4096, NULL, 10, &hAudio, 1) != pdPASS) Serial.println("!! audio task failed");
@@ -855,6 +919,7 @@ void loop() {
   }
   if (zeroEvent) { zeroEvent = false; Serial.println("!! mic data mostly 0"); }
   ledTestTick();
+  rearTestTick();
 
   if (txPowerFailed) {
     txPowerFailed = false;

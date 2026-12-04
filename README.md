@@ -41,6 +41,8 @@ LED 전송은 전체 프레임을 담는 ESP32-S3 RMT DMA를 사용한다.
 
 시리얼 921600bps, DTR/RTS=false. `l`은 12초 LED 출력 시험(첫 칸 빨강→가운데 초록→마지막 파랑→41개 약한 흰색), `r`은 뒤쪽 빨강 표시 시험(295.7°→235°→355°, 각 2초), `g`/`w`는 GRB/GRBW 형식으로 바꾼 뒤 LED 시험, `0` Wi-Fi 끄기, `1` 연결만 유지, `2` 저전력 송신, `3` 정상 송신, `z` 무음 데이터 재시작 기능 전환이다. LED 시험 중에도 마이크와 UNO Q 계산은 계속된다.
 
+`u`는 60초간 모든 채널에 같은 값을 보내는 흰색 시험이다. `l`은 설정된 기본 형식을 사용하며, `g`/`w`/`u`가 끝나면 `LED_PIXEL_TYPE`으로 복원한다. 시험을 마치면 아직 유효한 최근 방향을 표시하고, 1.5초 유지 시간이 지났거나 수음 오류·재시작이 있었다면 끈다. 2026-12-04 코드 검수 결과와 수리 후 확인 순서는 [`records/rear-led-review-20261204.md`](records/rear-led-review-20261204.md)를 참고한다.
+
 ## 검증
 
 ```sh
@@ -50,9 +52,15 @@ python3 -m venv .venv
 .venv/bin/python unoq/test_doa.py --step 5
 c++ -std=c++17 -O2 -Wall -Wextra test/test_result_guard.cpp -o /private/tmp/test-soundcap-result
 /private/tmp/test-soundcap-result
+c++ -std=c++17 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -g test/test_led_direction.cpp -o /private/tmp/test-soundcap-led
+/private/tmp/test-soundcap-led
+.venv/bin/pip install pyserial
+.venv/bin/python -m unittest discover -s test -p 'test_capture_stream.py' -v
 ```
 
 합성 방향 시험은 알고리즘과 좌표 부호 검증이며 실제 모자의 각도 정확도 시험을 대신하지 않는다. 실제 동작 결과와 남은 확인 사항은 통합 기록에 별도로 적는다.
+
+LED 회귀 시험은 0.01° 간격으로 세 표시 모드의 108,000개 프레임, 경계·잘못된 각도, RGB/RGBW 전환, 유지 시간·수음 오류·카운터 순환을 검사한다. UART 도구 시험은 가짜 시리얼 장치와 시계를 사용하므로 ESP를 연결하거나 재시작하지 않는다.
 
 ## 폴더
 
@@ -61,7 +69,7 @@ c++ -std=c++17 -O2 -Wall -Wextra test/test_result_guard.cpp -o /private/tmp/test
 | `mic3_stream/` | 현재 ESP32 펌웨어: 동기 수음·전송·방향 LED |
 | `unoq/` | 현재 UNO Q 계산 서버·수신 회귀 시험·방향 보정 도구 |
 | `tools/` | UNO Q AP/자동 실행 설치, UART 기록, 업로드 전송 보완 |
-| `test/` | ESP32 결과 신선도·값 범위 검증 |
+| `test/` | ESP32 결과·LED 매핑·표시 유지·UART 진단 도구 회귀 시험 |
 | `mic3_doa/` | 보관한 ESP32 단독 계산 버전, 이전 GPIO 설정 |
 | `mic3_test/`, `sd_dump/`, `sd_sweep/`, 기타 진단 폴더 | 과거 하드웨어 시험. 현재 배선에 맞추기 전 업로드하지 않는다 |
 | `records/` | 배선·실측·통합 검수 기록 |

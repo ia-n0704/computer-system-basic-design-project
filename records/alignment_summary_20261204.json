@@ -1,0 +1,32 @@
+{
+  "0": {
+    "rows": 24,
+    "A_clip_pct": {
+      "min": 0.92,
+      "max": 7.16,
+      "median": 4.23
+    },
+    "A_HPF_dBFS": {
+      "min": -20.4,
+      "max": -11.5,
+      "median": -13.75
+    },
+    "overflow_max": 0.0,
+    "short_max": 0.0
+  },
+  "1": {
+    "rows": 33,
+    "A_clip_pct": {
+      "min": 0.0,
+      "max": 0.01,
+      "median": 0.0
+    },
+    "A_HPF_dBFS": {
+      "min": -54.4,
+      "max": -29.2,
+      "median": -41.5
+    },
+    "overflow_max": 0.0,
+    "short_max": 0.0
+  }
+}

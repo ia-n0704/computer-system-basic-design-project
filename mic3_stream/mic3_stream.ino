@@ -6,7 +6,8 @@
 //   I2S (A,B,C) -> 150 Hz HPF -> int16 x STREAM_GAIN -> UDP "SC" packets (128 frames each)
 //   UDP "SR" result packets  -> ledShow(angle)
 //
-// Copied unchanged from mic3_doa: I2S setup (I2S0 bit_shift = false, I2S1 default),
+// INMP441 uses Philips I2S (one-bit delay) on both receivers. The old I2S0-only
+// alignment workaround was removed after replacement A/B microphones were tested.
 // micsDrive() CAP3, restart on DMA overflow / mostly-zero data, 150 Hz biquad HPF,
 // clip watch and HOLD_MS. The LED mapping and result hold are tested independently on the host.
 //
@@ -243,11 +244,11 @@ static void micsBegin() {
   cc0.dma_frame_num = HOP; cc0.dma_desc_num = DMA_DESC;
   ESP_ERROR_CHECK(i2s_new_channel(&cc0, NULL, &rx0));
   i2s_std_config_t s0 = makeCfg(PIN_BCLK, PIN_WS, PIN_SD0, I2S_STD_SLOT_BOTH, I2S_SLOT_MODE_STEREO);
-  // I2S0 only: no 1-bit Philips delay. With bit_shift = true, A's bit0 matched the next
-  // B sample's bit31 in 94-100 % of samples (A/B words captured 1 bit off). With false it is
-  // ~50 % (unrelated) and the low 8 bits are 0 in 0 % -> correctly aligned (sd_sweep, 2026-12-02).
-  // I2S1 (slave, C) stays at the Philips default bit_shift = true.
-  s0.slot_cfg.bit_shift = false;
+  // Keep Philips' one-bit WS-to-MSB delay for INMP441. The old bit_shift=false
+  // workaround corrupts A's sign on the replacement microphones (near-full-scale
+  // spikes). Do not infer alignment solely from unused low bits on a tri-state SD bus.
+  Serial.printf("[mic3_stream] I2S bit shift: AB=%u C=%u (Philips requires 1)\n",
+                unsigned(s0.slot_cfg.bit_shift), unsigned(s1.slot_cfg.bit_shift));
   ESP_ERROR_CHECK(i2s_channel_init_std_mode(rx0, &s0));
   ESP_ERROR_CHECK(i2s_channel_register_event_callback(rx0, &cb0, NULL));
 

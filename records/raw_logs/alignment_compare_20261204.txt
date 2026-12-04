@@ -1,0 +1,127 @@
+# Diagnostic lines from the local UART capture; startup ROM bytes omitted.
+[a-test] A microphone only | 41-pixel amplitude bar | no sound direction calculation
+[a-test] SCK=15 WS=5 SD=2 LED=4 | A L/R must be GND
+[a-test] green=level, red=raw clipping >1%, yellow endpoints=missing/constant data
+[a-test] commands: 0 existing bit_shift=false; 1 Philips bit_shift=true
+[led] RMT DMA ready: GPIO4, 41 pixels, 1536 symbols
+[a-test] alignment=0; A=left slot, Wi-Fi OFF, C receiver OFF, B slot ignored
+[a] t_ms=2599 shift=0 samples=16128 rate=15984.1 rms_db=-20.4 raw_ac_db=-20.3 dc=0.006814 clip_pct=0.92 zero_pct=0.00 low8_pct=0.00 min=-8388592 max=8388592 ovf=0 short=0 flat=0 raw=ffed7000,ffdf8000,ffd67000,ffc7b000
+[b] shift=0 raw_ac_db=-43.9 dc=0.009023 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-184640 max=201984
+[a] t_ms=3607 shift=0 samples=16128 rate=16000.0 rms_db=-15.5 raw_ac_db=-15.5 dc=0.001879 clip_pct=2.83 zero_pct=0.01 low8_pct=0.00 min=-8388608 max=8388576 ovf=0 short=0 flat=0 raw=001e8000,00158000,0011a000,00018000
+[b] shift=0 raw_ac_db=-51.4 dc=0.003350 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-88080 max=118976
+[a] t_ms=4615 shift=0 samples=16128 rate=16000.0 rms_db=-17.6 raw_ac_db=-17.6 dc=0.002075 clip_pct=1.73 zero_pct=0.02 low8_pct=0.00 min=-8388608 max=8388544 ovf=0 short=0 flat=0 raw=fe5ae000,fe624000,fe599000,fe579000
+[b] shift=0 raw_ac_db=-52.0 dc=0.002526 clip_pct=0.00 zero_pct=0.00 low8_pct=0.00 min=-71344 max=104624
+[a] t_ms=5625 shift=0 samples=16128 rate=16000.0 rms_db=-12.4 raw_ac_db=-12.4 dc=0.000538 clip_pct=5.75 zero_pct=0.01 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=00275000,0041e000,00476000,004fd000
+[b] shift=0 raw_ac_db=-48.2 dc=0.002391 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-169888 max=198896
+[a] t_ms=6631 shift=0 samples=16128 rate=16000.0 rms_db=-13.4 raw_ac_db=-13.4 dc=0.000858 clip_pct=4.63 zero_pct=0.02 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=fff93000,ffffe000,fffed000,fffb9000
+[b] shift=0 raw_ac_db=-53.9 dc=0.002109 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-60560 max=89600
+[a] t_ms=7639 shift=0 samples=16128 rate=16000.0 rms_db=-15.1 raw_ac_db=-15.1 dc=0.000880 clip_pct=3.11 zero_pct=0.02 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=001a7000,00105000,0009a000,00189000
+[b] shift=0 raw_ac_db=-52.6 dc=0.002149 clip_pct=0.00 zero_pct=0.00 low8_pct=0.00 min=-48416 max=83152
+[a] t_ms=8647 shift=0 samples=16128 rate=16000.0 rms_db=-16.0 raw_ac_db=-16.0 dc=0.000896 clip_pct=2.50 zero_pct=0.02 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=003f6000,003c5000,00357000,002e6000
+[b] shift=0 raw_ac_db=-55.0 dc=0.002319 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-30960 max=65232
+[a] t_ms=9657 shift=0 samples=16128 rate=16000.0 rms_db=-13.5 raw_ac_db=-13.5 dc=0.000946 clip_pct=4.46 zero_pct=0.04 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=0047a000,0045f000,0040b000,003f5000
+[b] shift=0 raw_ac_db=-53.6 dc=0.002089 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-49968 max=85920
+[a] t_ms=10663 shift=0 samples=16128 rate=16000.0 rms_db=-14.4 raw_ac_db=-14.4 dc=0.000899 clip_pct=3.61 zero_pct=0.01 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=00708000,00733000,006d0000,0066c000
+[b] shift=0 raw_ac_db=-53.0 dc=0.002174 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-70192 max=102096
+[a] t_ms=11671 shift=0 samples=16128 rate=16000.0 rms_db=-17.1 raw_ac_db=-17.1 dc=0.000996 clip_pct=1.94 zero_pct=0.00 low8_pct=0.00 min=-8388608 max=8388576 ovf=0 short=0 flat=0 raw=00889000,00a0f000,009ea000,0092d000
+[b] shift=0 raw_ac_db=-46.3 dc=0.002034 clip_pct=0.00 zero_pct=0.02 low8_pct=0.00 min=-220800 max=171728
+[a] t_ms=12679 shift=0 samples=16128 rate=16000.0 rms_db=-14.0 raw_ac_db=-14.0 dc=0.000882 clip_pct=4.00 zero_pct=0.00 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=003a3000,002ad000,00212000,00302000
+[b] shift=0 raw_ac_db=-50.0 dc=0.002485 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-207456 max=177696
+[a] t_ms=13689 shift=0 samples=16128 rate=16000.0 rms_db=-15.1 raw_ac_db=-15.1 dc=0.000859 clip_pct=3.08 zero_pct=0.02 low8_pct=0.00 min=-8388608 max=8388576 ovf=0 short=0 flat=0 raw=00225000,0025b000,00287000,002e8000
+[b] shift=0 raw_ac_db=-49.7 dc=0.002064 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-87376 max=85824
+[a] t_ms=14695 shift=0 samples=16128 rate=16000.0 rms_db=-13.4 raw_ac_db=-13.3 dc=0.000688 clip_pct=4.63 zero_pct=0.02 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=00175000,00174000,000e8000,7ffed000
+[b] shift=0 raw_ac_db=-49.9 dc=0.001591 clip_pct=0.00 zero_pct=0.04 low8_pct=0.00 min=-113248 max=106944
+[capture] t=15.10 command=1
+[a-test] alignment=1; A=left slot, Wi-Fi OFF, C receiver OFF, B slot ignored
+[a] t_ms=16091 shift=1 samples=16128 rate=15968.3 rms_db=-52.8 raw_ac_db=-41.2 dc=0.011164 clip_pct=0.00 zero_pct=0.01 low8_pct=5.92 min=-133216 max=258912 ovf=0 short=0 flat=0 raw=03758000,0352e000,033de000,03426000
+[b] shift=1 raw_ac_db=-41.5 dc=0.012682 clip_pct=0.00 zero_pct=0.00 low8_pct=12.73 min=-97856 max=330784
+[a] t_ms=17099 shift=1 samples=16128 rate=16000.0 rms_db=-53.9 raw_ac_db=-39.1 dc=0.001206 clip_pct=0.00 zero_pct=0.02 low8_pct=11.98 min=-312640 max=255520 ovf=0 short=0 flat=0 raw=fff32000,ffe88000,ffe28000,ffdee000
+[b] shift=1 raw_ac_db=-44.0 dc=0.006015 clip_pct=0.00 zero_pct=0.00 low8_pct=29.95 min=-147264 max=343168
+[a] t_ms=18107 shift=1 samples=16128 rate=16000.0 rms_db=-52.6 raw_ac_db=-49.4 dc=0.002281 clip_pct=0.00 zero_pct=0.02 low8_pct=11.69 min=-93600 max=102144 ovf=0 short=0 flat=0 raw=00416000,003fc000,003ca000,0034e000
+[b] shift=1 raw_ac_db=-47.5 dc=0.004891 clip_pct=0.00 zero_pct=0.00 low8_pct=23.88 min=-98560 max=211872
+[a] t_ms=19116 shift=1 samples=16128 rate=16000.0 rms_db=-51.6 raw_ac_db=-48.6 dc=0.001752 clip_pct=0.00 zero_pct=0.02 low8_pct=26.25 min=-103648 max=140640 ovf=0 short=0 flat=0 raw=ffe22000,ffea8000,ffd0e000,ffce2000
+[b] shift=1 raw_ac_db=-43.5 dc=0.004163 clip_pct=0.00 zero_pct=0.01 low8_pct=32.47 min=-189600 max=216576
+[a] t_ms=20123 shift=1 samples=16128 rate=16000.0 rms_db=-49.7 raw_ac_db=-48.3 dc=0.001460 clip_pct=0.00 zero_pct=0.02 low8_pct=12.36 min=-480704 max=505088 ovf=0 short=0 flat=0 raw=00174000,00238000,001ee000,00156000
+[b] shift=1 raw_ac_db=-46.2 dc=0.004243 clip_pct=0.00 zero_pct=0.01 low8_pct=32.48 min=-875264 max=804576
+[a] t_ms=21131 shift=1 samples=16128 rate=16000.0 rms_db=-52.5 raw_ac_db=-50.2 dc=0.001438 clip_pct=0.00 zero_pct=0.06 low8_pct=9.29 min=-177728 max=313888 ovf=0 short=0 flat=0 raw=00f46000,00f68000,00f98000,00fa8000
+[b] shift=1 raw_ac_db=-49.7 dc=0.004088 clip_pct=0.00 zero_pct=0.00 low8_pct=31.36 min=-399584 max=429216
+[a] t_ms=22139 shift=1 samples=16128 rate=16000.0 rms_db=-51.9 raw_ac_db=-38.2 dc=0.002319 clip_pct=0.00 zero_pct=0.04 low8_pct=22.19 min=-359872 max=432096 ovf=0 short=0 flat=0 raw=ffbc6000,ffb9a000,ffcdc000,ffd30000
+[b] shift=1 raw_ac_db=-40.0 dc=0.005807 clip_pct=0.00 zero_pct=0.01 low8_pct=41.82 min=-443936 max=642752
+[a] t_ms=23148 shift=1 samples=16128 rate=16000.0 rms_db=-39.7 raw_ac_db=-32.5 dc=0.000532 clip_pct=0.00 zero_pct=0.01 low8_pct=40.02 min=-3809888 max=3529792 ovf=0 short=0 flat=0 raw=013f8000,0149c000,014ce000,013b2000
+[b] shift=1 raw_ac_db=-39.2 dc=0.002311 clip_pct=0.00 zero_pct=0.01 low8_pct=44.75 min=-1025920 max=1201728
+[a] t_ms=24155 shift=1 samples=16128 rate=16000.0 rms_db=-39.4 raw_ac_db=-38.6 dc=0.001885 clip_pct=0.00 zero_pct=0.01 low8_pct=25.59 min=-4012224 max=2769408 ovf=0 short=0 flat=0 raw=ff69e000,ff808000,ff736000,ffab6000
+[b] shift=1 raw_ac_db=-40.1 dc=0.004107 clip_pct=0.00 zero_pct=0.00 low8_pct=34.74 min=-1089760 max=951008
+[a] t_ms=25163 shift=1 samples=16128 rate=16000.0 rms_db=-37.0 raw_ac_db=-36.5 dc=0.001420 clip_pct=0.00 zero_pct=0.02 low8_pct=20.03 min=-4361600 max=5090976 ovf=0 short=0 flat=0 raw=0060e000,006ec000,0023a000,00d58000
+[b] shift=1 raw_ac_db=-42.3 dc=0.003819 clip_pct=0.00 zero_pct=0.01 low8_pct=37.79 min=-1294912 max=2073568
+[a] t_ms=26171 shift=1 samples=16128 rate=16000.0 rms_db=-41.5 raw_ac_db=-40.4 dc=0.001210 clip_pct=0.00 zero_pct=0.04 low8_pct=21.73 min=-2654944 max=2649920 ovf=0 short=0 flat=0 raw=00882000,00828000,00688000,00588000
+[b] shift=1 raw_ac_db=-44.3 dc=0.003635 clip_pct=0.00 zero_pct=0.01 low8_pct=39.81 min=-1305088 max=1280128
+[a] t_ms=27180 shift=1 samples=16128 rate=16000.0 rms_db=-39.5 raw_ac_db=-38.6 dc=0.001350 clip_pct=0.00 zero_pct=0.01 low8_pct=20.41 min=-4648576 max=2773024 ovf=0 short=0 flat=0 raw=0210e001,01d9e000,017dc000,019e4000
+[b] shift=1 raw_ac_db=-44.7 dc=0.003853 clip_pct=0.00 zero_pct=0.01 low8_pct=36.69 min=-897920 max=930016
+[a] t_ms=28187 shift=1 samples=16128 rate=16000.0 rms_db=-44.2 raw_ac_db=-43.0 dc=0.001339 clip_pct=0.00 zero_pct=0.03 low8_pct=25.15 min=-411200 max=341024 ovf=0 short=0 flat=0 raw=00704000,00646000,006da000,00712000
+[b] shift=1 raw_ac_db=-43.4 dc=0.003748 clip_pct=0.00 zero_pct=0.01 low8_pct=34.34 min=-279872 max=325664
+[a] t_ms=29195 shift=1 samples=16128 rate=16000.0 rms_db=-41.5 raw_ac_db=-39.9 dc=0.001343 clip_pct=0.00 zero_pct=0.02 low8_pct=18.82 min=-3879520 max=2798208 ovf=0 short=0 flat=0 raw=ff60e001,ff3d6001,ff2f8001,ff374001
+[b] shift=1 raw_ac_db=-42.7 dc=0.004297 clip_pct=0.00 zero_pct=0.01 low8_pct=39.38 min=-2008064 max=1404480
+[a] t_ms=30203 shift=1 samples=16128 rate=16000.0 rms_db=-48.2 raw_ac_db=-47.1 dc=0.001306 clip_pct=0.00 zero_pct=0.06 low8_pct=14.57 min=-1127264 max=776000 ovf=0 short=0 flat=0 raw=fff16000,ffcf8000,ffb3e000,ffa32000
+[b] shift=1 raw_ac_db=-35.2 dc=0.003731 clip_pct=0.00 zero_pct=0.00 low8_pct=31.85 min=-4403104 max=4904928
+[a] t_ms=31212 shift=1 samples=16128 rate=16000.0 rms_db=-40.1 raw_ac_db=-39.2 dc=0.001272 clip_pct=0.00 zero_pct=0.02 low8_pct=23.82 min=-4418944 max=3547616 ovf=0 short=0 flat=0 raw=002f8000,003ba000,003fe000,003be000
+[b] shift=1 raw_ac_db=-40.6 dc=0.003826 clip_pct=0.00 zero_pct=0.02 low8_pct=36.33 min=-996832 max=1337696
+[a] t_ms=32219 shift=1 samples=16128 rate=16000.0 rms_db=-54.4 raw_ac_db=-35.8 dc=0.001203 clip_pct=0.00 zero_pct=0.01 low8_pct=24.12 min=-330048 max=438048 ovf=0 short=0 flat=0 raw=ff436001,ff48e001,ff56c001,ff7de001
+[b] shift=1 raw_ac_db=-41.8 dc=0.004146 clip_pct=0.00 zero_pct=0.01 low8_pct=40.66 min=-250688 max=276992
+[a] t_ms=33227 shift=1 samples=16128 rate=16000.0 rms_db=-29.2 raw_ac_db=-26.3 dc=-0.005689 clip_pct=0.01 zero_pct=0.01 low8_pct=26.18 min=-8250016 max=8234208 ovf=0 short=0 flat=0 raw=fff16000,00018000,ffe50000,ffa80000
+[b] shift=1 raw_ac_db=-43.5 dc=0.003154 clip_pct=0.00 zero_pct=0.00 low8_pct=55.39 min=-654048 max=537344
+[a] t_ms=34235 shift=1 samples=16128 rate=16000.0 rms_db=-40.5 raw_ac_db=-35.6 dc=-0.001411 clip_pct=0.00 zero_pct=0.01 low8_pct=34.55 min=-862880 max=734560 ovf=0 short=0 flat=0 raw=011bc000,010f8000,010ae001,00dce001
+[b] shift=1 raw_ac_db=-36.0 dc=0.004138 clip_pct=0.00 zero_pct=0.01 low8_pct=55.30 min=-451520 max=851040
+[capture] t=35.11 command=0
+[a-test] alignment=0; A=left slot, Wi-Fi OFF, C receiver OFF, B slot ignored
+[a] t_ms=36095 shift=0 samples=16128 rate=15968.3 rms_db=-16.9 raw_ac_db=-16.9 dc=0.004839 clip_pct=2.03 zero_pct=0.00 low8_pct=0.00 min=-8388560 max=8388576 ovf=0 short=0 flat=0 raw=007c1000,007ce000,00801000,0084b000
+[b] shift=0 raw_ac_db=-41.7 dc=0.006507 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-145264 max=314592
+[a] t_ms=37103 shift=0 samples=16128 rate=16000.0 rms_db=-17.1 raw_ac_db=-17.0 dc=0.001529 clip_pct=1.97 zero_pct=0.01 low8_pct=0.00 min=-8388608 max=8388576 ovf=0 short=0 flat=0 raw=00c78000,00bbc000,00b3c000,00ab3000
+[b] shift=0 raw_ac_db=-52.7 dc=0.003152 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-49488 max=101504
+[a] t_ms=38111 shift=0 samples=16128 rate=16000.0 rms_db=-12.7 raw_ac_db=-12.6 dc=0.000758 clip_pct=5.44 zero_pct=0.01 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=01a12000,01ca3000,01ce7000,01d22000
+[b] shift=0 raw_ac_db=-46.8 dc=0.002368 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-220928 max=352736
+[a] t_ms=39120 shift=0 samples=16128 rate=16000.0 rms_db=-11.5 raw_ac_db=-11.5 dc=0.000670 clip_pct=7.16 zero_pct=0.02 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=00639000,00658000,005db000,00566000
+[b] shift=0 raw_ac_db=-44.1 dc=0.002070 clip_pct=0.00 zero_pct=0.02 low8_pct=0.00 min=-244880 max=283392
+[a] t_ms=40127 shift=0 samples=16128 rate=16000.0 rms_db=-12.0 raw_ac_db=-12.0 dc=0.000750 clip_pct=6.32 zero_pct=0.01 low8_pct=0.00 min=-8388592 max=8388592 ovf=0 short=0 flat=0 raw=ffcba000,ffaf3000,ff99f000,ff87f000
+[b] shift=0 raw_ac_db=-41.0 dc=0.002275 clip_pct=0.00 zero_pct=0.03 low8_pct=0.00 min=-1063136 max=4510048
+[a] t_ms=41135 shift=0 samples=16128 rate=16000.0 rms_db=-11.6 raw_ac_db=-11.6 dc=0.000627 clip_pct=6.98 zero_pct=0.01 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=ffe2b000,ffefb000,8010f000,0026b000
+[b] shift=0 raw_ac_db=-41.0 dc=0.001978 clip_pct=0.00 zero_pct=0.02 low8_pct=0.00 min=-1423616 max=4272592
+[a] t_ms=42143 shift=0 samples=16128 rate=16000.0 rms_db=-11.6 raw_ac_db=-11.6 dc=0.000936 clip_pct=6.95 zero_pct=0.01 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=006d2000,006e8000,00631000,005f9000
+[b] shift=0 raw_ac_db=-43.2 dc=0.001808 clip_pct=0.00 zero_pct=0.01 low8_pct=0.00 min=-374016 max=310976
+[a] t_ms=43152 shift=0 samples=16128 rate=16000.0 rms_db=-13.4 raw_ac_db=-13.4 dc=0.000714 clip_pct=4.56 zero_pct=0.02 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=00e35000,00e68000,00ed4000,00e95000
+[b] shift=0 raw_ac_db=-48.4 dc=0.002336 clip_pct=0.00 zero_pct=0.00 low8_pct=0.00 min=-146256 max=229632
+[a] t_ms=44159 shift=0 samples=16128 rate=16000.0 rms_db=-12.0 raw_ac_db=-11.9 dc=0.004225 clip_pct=6.34 zero_pct=0.01 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=0099d000,008e8000,007f8000,00878000
+[b] shift=0 raw_ac_db=-46.7 dc=0.001926 clip_pct=0.00 zero_pct=0.02 low8_pct=0.00 min=-167200 max=193520
+[a] t_ms=45167 shift=0 samples=16128 rate=16000.0 rms_db=-14.0 raw_ac_db=-13.9 dc=0.001153 clip_pct=3.91 zero_pct=0.00 low8_pct=0.00 min=-8388592 max=8388592 ovf=0 short=0 flat=0 raw=ffbf6000,ffc88000,ffbed000,ffa61000
+[b] shift=0 raw_ac_db=-45.2 dc=0.001897 clip_pct=0.00 zero_pct=0.02 low8_pct=0.00 min=-200720 max=275440
+[a] t_ms=46175 shift=0 samples=16128 rate=16000.0 rms_db=-12.6 raw_ac_db=-12.3 dc=0.004256 clip_pct=5.64 zero_pct=0.01 low8_pct=0.00 min=-8388608 max=8388592 ovf=0 short=0 flat=0 raw=0014f000,0026c000,001c0000,002a0000
+[b] shift=0 raw_ac_db=-48.9 dc=0.001987 clip_pct=0.00 zero_pct=0.03 low8_pct=0.00 min=-124192 max=157264
+[capture] t=47.05 command=1
+[a-test] alignment=1; A=left slot, Wi-Fi OFF, C receiver OFF, B slot ignored
+[a] t_ms=48035 shift=1 samples=16128 rate=15968.3 rms_db=-44.3 raw_ac_db=-40.9 dc=0.009167 clip_pct=0.00 zero_pct=0.01 low8_pct=2.74 min=-1129728 max=1841440 ovf=0 short=0 flat=0 raw=004f6000,003ea000,00496000,00364000
+[b] shift=1 raw_ac_db=-42.9 dc=0.012508 clip_pct=0.00 zero_pct=0.00 low8_pct=6.48 min=-273632 max=413344
+[a] t_ms=49043 shift=1 samples=16128 rate=16000.0 rms_db=-50.6 raw_ac_db=-48.2 dc=0.002859 clip_pct=0.00 zero_pct=0.02 low8_pct=8.90 min=-145248 max=145184 ovf=0 short=0 flat=0 raw=00eaa000,00da2000,00b70000,00c66000
+[b] shift=1 raw_ac_db=-47.5 dc=0.005369 clip_pct=0.00 zero_pct=0.00 low8_pct=20.13 min=-135168 max=196576
+[a] t_ms=50051 shift=1 samples=16128 rate=16000.0 rms_db=-40.3 raw_ac_db=-39.4 dc=0.001654 clip_pct=0.00 zero_pct=0.05 low8_pct=22.23 min=-2375136 max=2926656 ovf=0 short=0 flat=0 raw=ff52a001,ff2be001,fedbc001,febe0001
+[b] shift=1 raw_ac_db=-44.0 dc=0.004217 clip_pct=0.00 zero_pct=0.00 low8_pct=37.12 min=-640704 max=741568
+[a] t_ms=51060 shift=1 samples=16128 rate=16000.0 rms_db=-41.4 raw_ac_db=-41.0 dc=0.001462 clip_pct=0.00 zero_pct=0.03 low8_pct=28.23 min=-539200 max=465760 ovf=0 short=0 flat=0 raw=ff854000,ffe1c000,001ce000,0019a000
+[b] shift=1 raw_ac_db=-40.8 dc=0.004128 clip_pct=0.00 zero_pct=0.01 low8_pct=40.03 min=-430240 max=447616
+[a] t_ms=52067 shift=1 samples=16128 rate=16000.0 rms_db=-38.7 raw_ac_db=-35.8 dc=0.002268 clip_pct=0.00 zero_pct=0.01 low8_pct=24.09 min=-3218464 max=3989952 ovf=0 short=0 flat=0 raw=00452000,003fe000,00394000,003d6000
+[b] shift=1 raw_ac_db=-42.5 dc=0.003915 clip_pct=0.00 zero_pct=0.01 low8_pct=31.41 min=-730080 max=387168
+[a] t_ms=53075 shift=1 samples=16128 rate=16000.0 rms_db=-37.3 raw_ac_db=-35.2 dc=0.002005 clip_pct=0.00 zero_pct=0.04 low8_pct=16.50 min=-3905024 max=5116032 ovf=0 short=0 flat=0 raw=00664001,004e8001,0045a001,004c4001
+[b] shift=1 raw_ac_db=-46.0 dc=0.003626 clip_pct=0.00 zero_pct=0.02 low8_pct=30.18 min=-1227584 max=1176480
+[a] t_ms=54083 shift=1 samples=16128 rate=16000.0 rms_db=-49.8 raw_ac_db=-47.5 dc=0.001221 clip_pct=0.00 zero_pct=0.02 low8_pct=16.82 min=-145056 max=135840 ovf=0 short=0 flat=0 raw=00238000,00102000,000b0000,0010a000
+[b] shift=1 raw_ac_db=-47.5 dc=0.003851 clip_pct=0.00 zero_pct=0.01 low8_pct=38.01 min=-132576 max=158432
+[a] t_ms=55092 shift=1 samples=16128 rate=16000.0 rms_db=-34.5 raw_ac_db=-32.9 dc=0.001163 clip_pct=0.00 zero_pct=0.02 low8_pct=23.27 min=-5792896 max=6634880 ovf=0 short=0 flat=0 raw=00db2000,00e62000,01110000,01486000
+[b] shift=1 raw_ac_db=-42.3 dc=0.003544 clip_pct=0.00 zero_pct=0.01 low8_pct=43.23 min=-1514016 max=1347392
+[a] t_ms=56099 shift=1 samples=16128 rate=16000.0 rms_db=-33.1 raw_ac_db=-31.5 dc=0.001317 clip_pct=0.00 zero_pct=0.01 low8_pct=26.25 min=-5984544 max=7602624 ovf=0 short=0 flat=0 raw=0011e000,fffa8000,fff08000,ffe64000
+[b] shift=1 raw_ac_db=-41.0 dc=0.003517 clip_pct=0.00 zero_pct=0.01 low8_pct=42.93 min=-1170592 max=1515808
+[a] t_ms=57107 shift=1 samples=16128 rate=16000.0 rms_db=-41.5 raw_ac_db=-40.9 dc=0.000985 clip_pct=0.00 zero_pct=0.00 low8_pct=26.65 min=-498560 max=421824 ovf=0 short=0 flat=0 raw=ffbee000,ffdac000,ffdce000,ffb58000
+[b] shift=1 raw_ac_db=-42.1 dc=0.003581 clip_pct=0.00 zero_pct=0.01 low8_pct=42.13 min=-319808 max=388096
+[a] t_ms=58115 shift=1 samples=16128 rate=16000.0 rms_db=-48.4 raw_ac_db=-47.3 dc=0.001188 clip_pct=0.00 zero_pct=0.02 low8_pct=24.01 min=-120480 max=124864 ovf=0 short=0 flat=0 raw=00a4e000,00e28000,00f5a000,00dbc000
+[b] shift=1 raw_ac_db=-45.6 dc=0.003754 clip_pct=0.00 zero_pct=0.01 low8_pct=38.26 min=-116544 max=212064
+[a] t_ms=59124 shift=1 samples=16128 rate=16000.0 rms_db=-49.7 raw_ac_db=-46.0 dc=0.001403 clip_pct=0.00 zero_pct=0.02 low8_pct=31.94 min=-191840 max=145440 ovf=0 short=0 flat=0 raw=ffc3a000,ffa48000,ff8ce000,ff72c000
+[b] shift=1 raw_ac_db=-43.3 dc=0.003468 clip_pct=0.00 zero_pct=0.02 low8_pct=38.67 min=-161568 max=257856
+[a] t_ms=60131 shift=1 samples=16128 rate=16000.0 rms_db=-39.1 raw_ac_db=-38.7 dc=0.000874 clip_pct=0.00 zero_pct=0.01 low8_pct=34.62 min=-620768 max=528960 ovf=0 short=0 flat=0 raw=0074a000,00a5c000,00cb6000,00b68000
+[b] shift=1 raw_ac_db=-38.9 dc=0.003266 clip_pct=0.00 zero_pct=0.02 low8_pct=43.74 min=-468448 max=478688
+[a] t_ms=61139 shift=1 samples=16128 rate=16000.0 rms_db=-35.6 raw_ac_db=-34.6 dc=0.000969 clip_pct=0.00 zero_pct=0.01 low8_pct=37.13 min=-912864 max=972608 ovf=0 short=0 flat=0 raw=fe72c000,fe5a4001,fea68001,fe8c8001
+[b] shift=1 raw_ac_db=-33.6 dc=0.004606 clip_pct=0.00 zero_pct=0.00 low8_pct=47.43 min=-886784 max=995648

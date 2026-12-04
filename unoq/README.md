@@ -77,7 +77,7 @@ cd /home/arduino/sound-compass/unoq
 오디오: `SC | version:u8 | flags:u8 | seq:u32 | PCM:int16[128][3]` = 776바이트.
 결과: `SR | seq:u32 | angle:int16 | confidence:u8` = 9바이트. 모두 little-endian이다.
 
-`STREAM_GAIN`은 ESP와 서버가 같아야 한다. 2026-12-04 `0549071` 배포로 ESP·UNO Q를 모두 **1배**로 맞췄고 응답 간격은 **32ms**이다. 비교용 4배 서버는 백업에 보존했다. 업로드 직후 A 클리핑이 관찰됐지만 이후 사용자는 정상 동작을 확인하고 추가 진단을 취소했다. 상세 시점·해시는 `records/unoq-integration-20261203.md`를 따른다.
+`STREAM_GAIN`은 ESP와 서버가 같아야 한다. 현재 ESP·UNO Q 모두 **1배**, 응답 간격은 **32ms**이다. A·B 교체 후 원시 A 포화가 반복됐던 문제는 2026-12-04 ESP의 I2S0 정렬을 Philips 기본값으로 복구해 해결했다. 서버 알고리즘과 무효 오디오 거부 기준은 변경하지 않았고 사용자가 실제 방향 반응을 확인했다. 상세 검증 범위는 `records/i2s-alignment-repair-20261204.md`를 따른다.
 
 - 플래그: 1 I2S 재시작, 2 int16 포화, 4 원시 샘플 클리핑, 8 상수/누락 채널.
 - 각도 0..359는 방향, -1은 유효한 방향 없음, -2는 오디오 무효다.

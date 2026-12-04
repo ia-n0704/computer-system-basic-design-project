@@ -32,7 +32,7 @@ FS = 16000                 # Hz
 NFFT = 512                 # analysis window (32 ms)
 HOP = 256                  # window step = 2 packets (16 ms)
 PKT_FRAMES = 128           # frames per audio packet
-STREAM_GAIN = 1.0          # must match mic3_stream; keep headroom for clap/voice peaks
+STREAM_GAIN = 4.0          # must match mic3_stream: int16 = HPF output x 32768 x gain
 
 SOUND_C = 343.0            # m/s
 D_AB_CM = 18.0             # measured hole-center chords (mics glued on the cap, 2026-12-02)
@@ -268,10 +268,7 @@ def parse_packet(data):
 
 def make_packet(seq, flags, samples):
     """Encode like mic3_stream (used by test_doa.py). samples: (128, 3) float full scale 1.0."""
-    scaled = samples * 32768.0 * STREAM_GAIN
-    if np.any(scaled > 32767) or np.any(scaled < -32768):
-        flags |= FLAG_SAT
-    v = np.clip(np.rint(scaled), -32768, 32767).astype("<i2")
+    v = np.clip(np.rint(samples * 32768.0 * STREAM_GAIN), -32768, 32767).astype("<i2")
     return HDR.pack(b"SC", PKT_VERSION, flags, seq & 0xFFFFFFFF) + v.tobytes()
 
 

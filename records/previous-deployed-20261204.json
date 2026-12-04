@@ -1,0 +1,45 @@
+{
+  "snapshot_date": "2026-12-04",
+  "purpose": "Source used for the comparison firmware currently deployed after rollback",
+  "source_base": "54a7ca91736261629516c3d8c1cf739625ad0bc1",
+  "source_sha256": {
+    "mic3_stream/config.h": "686583324ea7264ade0dac3164b171f2347de3e7b3a9f77b2c86f8648321f25b",
+    "mic3_stream/mic3_stream.ino": "10b1f499b19b0c0721b6b8fb38a88db353ac8e363f3df54708a8b58c88146395",
+    "mic3_stream/dma_neopixel.h": "8ac1acf5b237cb281893765a1f3412a3516b724d20d6f71b8078005b87576923",
+    "mic3_stream/secrets.example.h": "b62f54ef34f1ec76005d7666084a6853f050ed3f73d5bf2ef469d2eacf912c93",
+    "mic3_stream/result_guard.h": "01f1ff4fdaae2ae6c1efadc64079129e2234df5d8e1eb663034e64e29c36092f"
+  },
+  "unoq_server_sha256": "95621af4af0882efea0dea32227f59d97e5b0e56ded39d189b204f711a45c43a",
+  "deployed_app_sha256": "09ac1bb67ad1b351668a87ceb2461316d221641b53c93d0cec6ee8a5afd240e8",
+  "deployed_app_bytes": 1012528,
+  "fqbn": "esp32:esp32:esp32s3:CDCOnBoot=default,FlashSize=16M,PSRAM=disabled",
+  "esp32_core_version": "4.0.0",
+  "original_20261203_binary_available": false,
+  "deployment_record": {
+    "flash_verified": true,
+    "server_rollback_verified": true,
+    "live_audio_valid": false,
+    "elapsed_seconds": 60.19,
+    "last_state": {
+      "mode": 3,
+      "tx": 0,
+      "rx": 0,
+      "ovf": 7,
+      "resync": 431,
+      "q_drop": 44,
+      "net_drop": 106,
+      "angle": -2,
+      "conf": 0.0,
+      "led": -1,
+      "audio_fault": 1,
+      "rtt_ms": 12,
+      "reply_age_ms": 45006,
+      "rejected_res": 19,
+      "link_lost": 3
+    }
+  },
+  "excluded": [
+    "mic3_stream/secrets.h",
+    "firmware binary with local credentials"
+  ]
+}

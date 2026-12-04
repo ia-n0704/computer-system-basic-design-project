@@ -1,18 +1,18 @@
 ﻿구분,신호,ESP32 핀,연결 대상,비고
-마이크,SD (Mic C),GPIO8,Mic C SD,I2S1 슬레이브 데이터 입력
-마이크,SCK,GPIO9,Mic A/B/C SCK 공통,I2S0 마스터 BCLK 출력 / 출력세기 CAP3 필수 / 직렬저항 없음(33Ω은 2026-12-02 B 교체 때 제거)
-마이크,SCK 점퍼,GPIO10,GPIO9와 점퍼,I2S1 슬레이브 BCLK 입력
-마이크,WS,GPIO11,Mic A/B/C WS 공통,I2S0 마스터 WS 출력 / 출력세기 CAP3 필수 / 세 마이크 공유 필수(동기화)
-마이크,WS 점퍼,GPIO12,GPIO11과 점퍼,I2S1 슬레이브 WS 입력
-마이크,SD (Mic A+B),GPIO13,Mic A SD + Mic B SD,100kΩ 풀다운 → GND (갈색-검정-검정-주황-갈색)
+마이크,SD (Mic C),GPIO1,Mic C SD,I2S1 슬레이브 데이터 입력 / 2026-12-03 사용자 GPIO 확인
+마이크,SCK,GPIO15,Mic A/B/C SCK 공통,I2S0 마스터 BCLK 출력 / CAP3 / 현재 저항 구성은 재확인하지 않음
+마이크,SCK 점퍼,GPIO16,GPIO15와 점퍼,I2S1 슬레이브 BCLK 입력
+마이크,WS,GPIO5,Mic A/B/C WS 공통,I2S0 마스터 WS 출력 / CAP3 / 세 마이크 공유
+마이크,WS 점퍼,GPIO6,GPIO5와 점퍼,I2S1 슬레이브 WS 입력
+마이크,SD (Mic A+B),GPIO2,Mic A SD + Mic B SD,이전 구성 100kΩ 풀다운 → GND / 현재 저항 구성은 재확인하지 않음
 마이크,VDD,3V3,Mic A/B/C VDD,
 마이크,GND,GND,Mic A/B/C GND,
 마이크,L/R (Mic A),GND,Mic A L/R,왼쪽 슬롯
 마이크,L/R (Mic B),3V3,Mic B L/R,오른쪽 슬롯 (VDD와 한 선으로 연결)
 마이크,L/R (Mic C),GND,Mic C L/R,I2S1 왼쪽 슬롯
-LED,DIN,GPIO1,WS2812B DIN,직결 - 330Ω 직렬저항 추가 권장(역류/링잉 보호)
-LED,VCC,B+ (스위치 뒤),WS2812B VCC,스위치와 B+ 사이에서 분기 / 1000µF 콘덴서 권장
-LED,GND,B−,WS2812B GND,배터리 − 선 중간에서 분기
+LED,DIN,GPIO4,WS2812B DIN,41개 / 2026-12-03 사용자 GPIO 및 제품명 및 A→B→C 배치 확인
+LED,VCC,5V 전원,WS2812B VCC,2026-12-03 사용자 확인 / 공급원 종류와 실제 전압은 미측정
+LED,GND,GND,WS2812B GND,ESP32 GND와 공통 필요 / 현재 연결의 실물 확인은 미완료
 전원,배터리 +,B+,LiPo 3.7V +,슬라이드 스위치 직렬 / 역극성 보호 없음(추가 권장)
 전원,배터리 −,B−,LiPo 3.7V −,직결
 보드,온보드 RGB LED,GPIO48,SuperMini 내장 WS2812,시작 시 끔 / 사용하면 빨간 전원 LED 꺼짐(정상)

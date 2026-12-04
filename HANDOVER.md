@@ -1,5 +1,9 @@
 # 인수인계 — INMP441 ×3 소리 방향 탐지 (ESP32-S3 SuperMini)
 
+> **2026-12-03 Mac/UNO Q 통합 작업 이후 현재 상태:** 실행 펌웨어는 `mic3_stream`이고, UNO Q가 직접 제공하는 WPA2 AP를 통해 방향을 계산한다. 현재 GPIO는 **SCK 15↔16, WS 5↔6, A·B SD 2, C SD 1, LED 4**, LED는 **41개**다. 현재 장비는 **16MB flash, CH343 USB-UART, USB CDC 비활성** 설정으로 빌드했다. 아래의 기존 배선·Windows/4MB 빌드·전원 배선 설명은 이전 장비의 이력이다. 현재 배선은 `README.md`와 `records/wiring.csv`, 검수·실기 결과는 `records/unoq-integration-20261203.md`를 우선한다. 과거 진단 스케치에는 이전 GPIO가 남아 있다.
+
+> **파란 표시 제거 요청 반영:** 현재 `mic3_stream` 소스는 파란 위치 표시와 통신 끊김 깜빡임을 제거했다. 통신 상태는 시리얼 로그로 확인한다. 아래 파란 LED 설명은 이전 동작의 기록이다. 이 변경과 전송 증폭 1배 변경은 납땜 수리 후 ESP 재연결·업로드 대기 중이며, 장비의 ESP·UNO Q는 현재 모두 4배 설정이다.
+
 > 작성: 2026-12-02 · 갱신: 2026-12-03 (무선 구조, 8·9장) · 기록 CSV: `records/` 폴더 · 하드웨어 상세: `mic3_test/MIC3_SETUP.md`
 
 ## 0. 한눈에 보는 현재 상태

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """calibrate.py - 착용 상태 방향 보정: 12방향 박수로 calib.json을 만든다.
 
-    pkill -f doa_server.py                 # 서버가 UDP 4210을 쓰고 있으면 먼저 끈다
-    ~/venv/bin/python3 calibrate.py
+    cd /home/arduino/sound-compass/unoq
+    /home/arduino/venv/bin/python3 calibrate.py
+
+서버가 UDP 4210을 쓰고 있으면 먼저 이 프로젝트의 서버만 끈다(unoq/README.md "서버 끄기").
 
 doa_server.py의 수신·계산 코드(Receiver, DoaEngine)를 그대로 쓴다. 실행 중에는 이 스크립트가
 서버 대신 UDP 4210을 받고, ESP32에 결과(보정 전 각도)를 계속 돌려보내 LED가 동작한다.
@@ -179,6 +181,8 @@ def save_csv(out_dir, stamp, rows, a_side):
 
 def save_calib(path, stamp, rows, a_side):
     """Back up the old file, then replace it atomically. Returns the backup path or None."""
+    # Use the same validation as the server before touching a previously working file.
+    ds.Calibration([[r["meas"], r["true"]] for r in rows])
     backup = None
     if os.path.exists(path):
         backup = free_path(os.path.join(os.path.dirname(path), f"calib_{stamp}"), ".json")
@@ -200,6 +204,8 @@ def main():
     ap.add_argument("--seconds", type=float, default=COLLECT_S, help="방향당 수집 시간 (기본 6초)")
     ap.add_argument("--calib", default=ds.CALIB_FILE, help="저장할 보정표 (기본: 이 폴더의 calib.json)")
     args = ap.parse_args()
+    if not math.isfinite(args.seconds) or args.seconds <= 0:
+        ap.error('--seconds must be a positive finite number')
     calib_path = os.path.abspath(args.calib)
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -210,7 +216,7 @@ def main():
     except OSError as e:
         if e.errno != errno.EADDRINUSE:
             raise
-        print(f"UDP {args.port}이 사용 중입니다. doa_server.py를 먼저 끄세요: pkill -f doa_server.py")
+        print(f"UDP {args.port}이 사용 중입니다. 이 프로젝트의 doa_server.py를 먼저 끄세요 (unoq/README.md의 '서버 끄기').")
         return 1
     sock.settimeout(0.5)
     col = Collector(sock)
@@ -223,7 +229,7 @@ def main():
         print("[calib] 시계 방향은 위에서 본 착용자 기준입니다 (3시 = 착용자의 오른쪽).")
         a_side = ask("착용자 기준 Mic A는 왼쪽(L)/오른쪽(R)? ", ("l", "r")).upper()
         if col.packets == 0:
-            print("!! 아직 ESP32 패킷이 없습니다. ESP32가 켜져 있고 LED 0번이 깜빡이지 않는지 확인하세요.")
+            print("!! 아직 ESP32 패킷이 없습니다. ESP32 전원·Wi-Fi와 시리얼 [stat]의 tx 수치를 확인하세요.")
         for k, clock in enumerate(CLOCKS, 1):
             row = measure(col, clock, k, b_deg, a_side, args.seconds)
             if row is not None:
@@ -253,7 +259,11 @@ def main():
         why = "중간에 중단해서" if aborted else f"측정한 방향이 {MIN_POINTS}개 미만이라"
         print(f"[calib] {why} calib.json은 바꾸지 않았습니다.")
         return 1
-    backup = save_calib(calib_path, stamp, rows, a_side)
+    try:
+        backup = save_calib(calib_path, stamp, rows, a_side)
+    except ValueError as e:
+        print(f"[calib] 보정표 검증 실패: {e}; 기존 calib.json은 유지했습니다. CSV를 보고 다시 측정하세요.")
+        return 1
     if backup:
         print(f"[calib] 기존 보정표 백업: {backup}")
     print(f"[calib] 보정표 저장: {calib_path} ({len(rows)}방향)")

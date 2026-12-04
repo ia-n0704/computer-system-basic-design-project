@@ -12,3 +12,9 @@
 #define LED_PIXEL_TYPE (NEO_GRB + NEO_KHZ800)   // user confirmed WS2812B, 2026-12-03
 #define LED_SOLID_WHITE_TEST 0 // direction display resumed after solder repair; 1 holds all pixels white
 #define LED_WHITE_LEVEL 8     // modest current while checking the complete strip
+// Directions in the C->A gap (no LEDs there, i.e. behind the wearer):
+//   0 = nearer end LED (0 or 40) red, as before
+//   1 = flip front/back across the left-right axis (mirror = 2*B + 180 - angle) and show it in red
+//       with the same mapping and 5-pixel spread as the green front display (default)
+//   2 = LED 20 (Mic B) red only
+#define REAR_MODE 1

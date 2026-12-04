@@ -21,7 +21,7 @@
 // B/C at -12..-23 dBFS with clips and zeros, while mic3_doa without Wi-Fi was clean).
 // Serial commands, one character, no reboot (each mode change zeroes the counters):
 //   '0' Wi-Fi off (WiFi.mode(WIFI_OFF))       '1' Wi-Fi connected, nothing sent
-//   '2' send at the lowest TX power (2 dBm)    '3' normal (send at the default TX power)
+//   '2' send at the lowest TX power (-1 dBm)   '3' normal (send at the default TX power)
 //   'z' toggle "0.5 s of mostly-zero data -> restart I2S" (default on)
 // The audio task builds and queues packets the same way in every mode; in modes 0/1 the
 // net task just empties the queue ("held"), so only the radio activity changes.
@@ -57,11 +57,6 @@
 #error "mic3_stream: copy secrets.example.h to secrets.h and fill in WIFI_SSID / WIFI_PASS"
 #endif
 
-// what drawDirection() lit, for the 'r' test printout. Defined above every function so the
-// prototypes Arduino generates for the .ino can use it.
-struct LedFrame { float mirror; int lit[5]; int n; };
-
-static_assert(REAR_MODE >= 0 && REAR_MODE <= 2, "REAR_MODE must be 0, 1 or 2");
 static_assert(NUM_LED == 41, "LED mapping requires A=0, B=20, C=40 on a 41-pixel strip");
 
 // ---------------- audio ----------------
@@ -75,10 +70,9 @@ static_assert(NUM_LED == 41, "LED mapping requires A=0, B=20, C=40 on a 41-pixel
 
 // ---------------- stream ----------------
 // int16 scale: s16 = HPF output (full scale 1.0) x 32768 x STREAM_GAIN, saturated.
-// Gain 4 clipped real clap/voice peaks even when FLAG_CLIP was clear. Gain 1 keeps
-// the input headroom; quiet -66dBFS is still about 16 RMS counts in int16.
-// doa_server.py must use the same gain to recover the original input levels.
-#define STREAM_GAIN  1.0f
+// Restore the gain used in the successful 2026-12-03 latency-fixed live run.
+// The paired doa_server.before-gain-20261203.py also uses gain 4.
+#define STREAM_GAIN  4.0f
 #define PKT_FRAMES   128       // 8 ms per packet
 #define PKT_VERSION  1
 #define FLAG_RESYNC  0x01      // first packet after an I2S (re)start: stream discontinuity
@@ -87,7 +81,7 @@ static_assert(NUM_LED == 41, "LED mapping requires A=0, B=20, C=40 on a 41-pixel
 #define FLAG_BAD_AUDIO 0x08    // at least one raw channel is constant/missing
 #define QUEUE_PKTS   8         // bound queued audio latency to 64 ms
 #define UDP_PORT     4210      // doa_server.py listens here; the ESP32 binds the same port
-#define LINK_LOST_MS 3000      // no result for this long -> clear LEDs and log link loss
+#define LINK_LOST_MS 3000      // no result for this long -> blink LED 0 blue
 #define RERESOLVE_MS 10000     // no result for this long -> query mDNS again (IP may change)
 #define RESULT_MAX_AGE_MS 300
 
@@ -137,9 +131,6 @@ static volatile int netMode = 3;               // '0'..'3', see header
 static volatile uint32_t wifiEpoch = 0;        // +1 on every mode change
 static volatile bool txPowerApplied = false;   // net task applies the mode's TX power once connected
 static volatile int defaultTxPower = 0;        // quarter-dBm, captured at the first connection
-// failed setTxPower(), printed by loop() as a "[mode N]" line
-static volatile bool txPowerFailed = false;
-static volatile int txFailMode = 0, txFailWanted = 0, txFailActual = 0;   // powers in quarter-dBm
 static volatile bool autoZeroRestart = true;   // 'z'
 
 // counters: each index has one writer task; [stat] prints value - base (base = at mode change)
@@ -195,9 +186,6 @@ static bool ledTestActive = false;
 static uint32_t ledTestStarted = 0;
 static int ledTestStep = -1;
 static bool ledUniversalTest = false;
-static bool rearTestActive = false;           // 'r' rear display test
-static int rearTestStep = -1;                 // step drawn so far, -1 = none yet
-static uint32_t rearTestStarted = 0;
 static uint32_t lastWhiteRefresh = 0;
 
 // ---------------- I2S (same as mic3_doa) ----------------
@@ -321,76 +309,32 @@ static void geomInit() {
 
 // ---------------- LED (same mapping as mic3_doa) ----------------
 // strip runs A(0) -> B(20) -> C(40). LEDs 0..20 map linearly to 0..micAng[B] and
-// LEDs 20..40 to micAng[B]..micAng[C] (green, 5-pixel spread). C -> A (micAng[C]..360) has no
-// LEDs; how that rear arc is shown depends on REAR_MODE (config.h). One angle at a time, so
-// green (front) and red (rear) are never lit together.
-// No idle markers or link-status colors: normal operation displays only sound direction.
-static void spread5(float pos, bool red, LedFrame &f) {  // centre 80, +-1 20, +-2 4
-  int c = (int)lroundf(pos);
-  for (int o = -2; o <= 2; o++) {
-    int i = c + o; if (i < 0 || i >= NUM_LED) continue;
-    int v = o == 0 ? 80 : (abs(o) == 1 ? 20 : 4);
-    if (red) strip.setPixelColor(i, v, 0, 0); else strip.setPixelColor(i, 0, v, 0);
-    f.lit[f.n++] = i;
-  }
-}
-
-static float angleToPos(float ang) {           // 0..micAng[C] -> LED position 0..40
-  float aB = micAng[1], aC = micAng[2];
-  return ang <= aB ? 20.0f * ang / aB : 20.0f + 20.0f * (ang - aB) / (aC - aB);
-}
-
-// draws one direction into the cleared strip (no show); returns what was lit
-static LedFrame drawDirection(float ang) {
-  LedFrame f = { -1.0f, {0}, 0 };
-  if (ang < 0) return f;
-  float aC = micAng[2];
-  if (ang <= aC) { spread5(angleToPos(ang), false, f); return f; }
-#if REAR_MODE == 1
-  float aB = micAng[1];
-  // behind the wearer: mirror front/back across the left-right axis (perpendicular to B)
-  f.mirror = fmodf(2.0f * aB + 180.0f - ang + 720.0f, 360.0f);
-  spread5(angleToPos(f.mirror), true, f);
-#elif REAR_MODE == 2
-  strip.setPixelColor(20, 60, 0, 0); f.lit[f.n++] = 20;
-#else
-  int end = ang < (aC + 360.0f) / 2.0f ? 40 : 0;   // nearer end, split at the middle of the gap
-  strip.setPixelColor(end, 60, 0, 0); f.lit[f.n++] = end;
-#endif
-  return f;
-}
-
-static void ledShow(int ang) {
-  if (!USE_LED || ledTestActive || rearTestActive || LED_SOLID_WHITE_TEST) return;
+// LEDs 20..40 to micAng[B]..micAng[C]. C -> A (micAng[C]..360) has no LEDs: the nearer end
+// (40 or 0, split at the middle of that gap) lights red.
+// linkBlink: no result from UNO Q for LINK_LOST_MS -> LED 0 blinks blue.
+static void ledShow(int ang, int linkBlink = -1) {
+  if (!USE_LED || ledTestActive || LED_SOLID_WHITE_TEST) return;
   uint32_t t0 = nowUs();
   strip.clear();
-  drawDirection((float)ang);
+  strip.setPixelColor(0, 0, 0, 6); strip.setPixelColor(20, 0, 0, 6); strip.setPixelColor(40, 0, 0, 6);
+  if (ang >= 0) {
+    float aB = micAng[1], aC = micAng[2];
+    if (ang <= aC) {
+      float pos = ang <= aB ? 20.0f * ang / aB : 20.0f + 20.0f * (ang - aB) / (aC - aB);
+      int c = (int)lroundf(pos);
+      for (int o = -2; o <= 2; o++) {
+        int i = c + o; if (i < 0 || i >= NUM_LED) continue;
+        int v = o == 0 ? 80 : (abs(o) == 1 ? 20 : 4);
+        strip.setPixelColor(i, 0, v, 0);
+      }
+    } else {                                    // in the gap: light nearer end in red
+      int end = ang < (aC + 360.0f) / 2.0f ? 40 : 0;
+      strip.setPixelColor(end, 60, 0, 0);
+    }
+  }
+  if (linkBlink >= 0) strip.setPixelColor(0, 0, 0, linkBlink ? 60 : 0);
   strip.show();
   tNote(T_LED, nowUs() - t0);
-}
-
-// 'r': rear display test, 2 s each. Audio capture and UNO Q processing continue; incoming
-// directions are not drawn until the test ends.
-static const float REAR_TEST_DEG[3] = { 295.7f, 235.0f, 355.0f };   // straight behind, near C end, near A end
-static void rearTestTick() {
-  if (!rearTestActive) return;
-  int step = (millis() - rearTestStarted) / 2000;
-  if (step == rearTestStep) return;
-  if (step >= 3) {
-    rearTestActive = false;
-    ledShow(-1);
-    Serial.println("[rear-test] done; sound direction display resumed");
-    return;
-  }
-  rearTestStep = step;
-  strip.clear();
-  LedFrame f = drawDirection(REAR_TEST_DEG[step]);
-  strip.show();
-  char lit[40]; int p = 0;
-  for (int i = 0; i < f.n; i++) p += snprintf(lit + p, sizeof(lit) - p, i ? ",%d" : "%d", f.lit[i]);
-  Serial.printf("[rear-test] step %d: input %.1f deg | mirror %s | REAR_MODE %d | LEDs %s (red)\n",
-                step + 1, REAR_TEST_DEG[step], f.mirror >= 0 ? String(f.mirror, 1).c_str() : "-",
-                REAR_MODE, lit);
 }
 
 // A non-blocking output test: audio capture and UNO Q processing continue throughout.
@@ -621,17 +565,10 @@ static void netTask(void *) {
       continue;
     }
     if (!txPowerApplied) {                     // once per connection / mode change
-      txPowerApplied = true;                   // clear the request first, then read the mode: a mode
-      int m = netMode;                         // change during this block is applied on the next pass
-      if (m == 0) continue;                    // Wi-Fi is being switched off: nothing to set
       if (defaultTxPower == 0) defaultTxPower = (int)WiFi.getTxPower();
-      // 2 dBm is the lowest value esp_wifi_set_max_tx_power() accepts (8..84 quarter-dBm).
-      // WIFI_POWER_MINUS_1dBm (-4) is rejected, so mode 2 used to stay at 20 dBm (2026-12-03 14:52 log).
-      wifi_power_t want = m == 2 ? WIFI_POWER_2dBm : (wifi_power_t)defaultTxPower;
-      if (!WiFi.setTxPower(want)) {
-        txFailMode = m; txFailWanted = (int)want; txFailActual = (int)WiFi.getTxPower();
-        txPowerFailed = true;
-      }
+      if (mode == 2) WiFi.setTxPower(WIFI_POWER_MINUS_1dBm);
+      else if (defaultTxPower != 0) WiFi.setTxPower((wifi_power_t)defaultTxPower);
+      txPowerApplied = true;
     }
     if (sock < 0) { sockOpen(); if (sock < 0) { vTaskDelay(pdMS_TO_TICKS(500)); continue; } }
 
@@ -690,7 +627,7 @@ static const char *modeName(int m) {
   switch (m) {
     case 0: return "Wi-Fi off";
     case 1: return "Wi-Fi connected, no send";
-    case 2: return "send at lowest TX power (2 dBm)";
+    case 2: return "send at lowest TX power (-1 dBm)";
     default: return "normal (send at default TX power)";
   }
 }
@@ -714,8 +651,8 @@ static void setMode(int m) {
       WiFi.setAutoReconnect(true);
       WiFi.begin(WIFI_SSID, WIFI_PASS);
     }
+    txPowerApplied = false;                    // net task sets the TX power once connected
     netMode = m;
-    txPowerApplied = false;                    // after netMode: net task sets the TX power once connected
   }
   wifiEpoch = wifiEpoch + 1;
   zeroCounters();
@@ -726,23 +663,13 @@ static void serialCommands() {
   while (Serial.available() > 0) {
     int ch = Serial.read();
     if (ch >= '0' && ch <= '3') setMode(ch - '0');
-    else if (ch == 'r' || ch == 'R') {
-      if (LED_SOLID_WHITE_TEST || ledTestActive) {
-        Serial.println("[rear-test] another LED test is running; try again after it ends");
-        continue;
-      }
-      rearTestActive = true; rearTestStep = -1; rearTestStarted = millis();   // first tick draws step 1
-      Serial.printf("[rear-test] REAR_MODE %d: 295.7 (behind) -> 235 (near C end) -> 355 (near A end), 2 s each\n",
-                    REAR_MODE);
-    }
-    else if (ch == 'u' || ch == 'l' || ch == 'L' || ch == 'w' || ch == 'g') {
+    else if (ch == 'u' || ch == 'l' || ch == 'L' || ch == 'w' || ch == 'r') {
       if (LED_SOLID_WHITE_TEST) {
         Serial.println("[led-test] continuous WHITE mode active; change LED_SOLID_WHITE_TEST to resume other displays");
         continue;
       }
       ledUniversalTest = ch == 'u';
-      rearTestActive = false;                    // an LED test overrides the rear test
-      if (ch == 'w' || ch == 'g') {
+      if (ch == 'w' || ch == 'r') {
         strip.clear(); strip.show();
         strip.updateType((ch == 'w' ? NEO_GRBW : NEO_GRB) + NEO_KHZ800);
         Serial.printf("[led-test] format %s\n", ch == 'w' ? "GRBW (4 bytes/pixel)" : "GRB (3 bytes/pixel)");
@@ -791,8 +718,8 @@ static uint32_t stackFree(TaskHandle_t h) { return h ? (uint32_t)uxTaskGetStackH
 
 // ---------------- main ----------------
 static int ledAngle = -1;
-static uint32_t lastHit = 0, lastSeenRes = 0, lastStats = 0;
-static bool linkWasLost = false;
+static uint32_t lastHit = 0, lastSeenRes = 0, lastStats = 0, lastBlink = 0;
+static bool blinkOn = false, linkWasLost = false;
 
 void setup() {
   // previous boot's trail (RTC memory survives SW/WDT/panic resets)
@@ -865,7 +792,7 @@ void setup() {
                 UNOQ_HOST, UNOQ_IP_FALLBACK, UDP_PORT);
   Serial.printf("[mic3_stream] pins: SCK %d->%d WS %d->%d SD AB=%d C=%d LED=%d (%d pixels)\n",
                 PIN_BCLK, PIN_BCLK_IN, PIN_WS, PIN_WS_IN, PIN_SD0, PIN_SD1, PIN_LED, NUM_LED);
-  Serial.println("[mic3_stream] keys: 0 Wi-Fi off | 1 connect only | 2 send at 2 dBm | 3 normal | z zero-restart on/off | l LED test | w GRBW test | g GRB test | r rear test | u universal white");
+  Serial.println("[mic3_stream] keys: 0 Wi-Fi off | 1 connect only | 2 send at -1 dBm | 3 normal | z zero-restart on/off | l LED test | w GRBW test | r GRB test | u universal white");
 
   bootStep(7, "tasks audio/net/mdns");
   if (xTaskCreatePinnedToCore(audioTask, "audio", 4096, NULL, 10, &hAudio, 1) != pdPASS) Serial.println("!! audio task failed");
@@ -900,15 +827,15 @@ void loop() {
   }
   if (ledAngle >= 0 && (now - lastHit > HOLD_MS || audioFault)) { ledAngle = -1; ledShow(-1); }
 
-  // Link loss clears the direction; diagnostics stay in the serial log.
+  // Link lost: blink LED 0 blue
   if (now - result.ms > LINK_LOST_MS) {
     ledAngle = -1;
     if (!linkWasLost) {
       bump(C_LINKLOSS);
       Serial.printf("[link] no fresh reply for %lu ms\n", (unsigned long)(now - result.ms));
-      ledShow(-1);
     }
     linkWasLost = true;
+    if (now - lastBlink >= 500) { lastBlink = now; blinkOn = !blinkOn; ledShow(-1, blinkOn ? 1 : 0); }
   }
 
   if (clipEvent) {
@@ -919,13 +846,6 @@ void loop() {
   }
   if (zeroEvent) { zeroEvent = false; Serial.println("!! mic data mostly 0"); }
   ledTestTick();
-  rearTestTick();
-
-  if (txPowerFailed) {
-    txPowerFailed = false;
-    Serial.printf("[mode %d] !! setTxPower(%.1f dBm) FAILED, TX power is still %.1f dBm\n",
-                  (int)txFailMode, txFailWanted / 4.0f, txFailActual / 4.0f);
-  }
 
   // stats once per second (counters are since the last mode change; tx/rx are per second)
   if (now - lastStats >= 1000) {
